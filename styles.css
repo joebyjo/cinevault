@@ -1,0 +1,3 @@
+/* CineVault styles will go here as UI phases land.
+   We'll lean on Obsidian's CSS variables (e.g. var(--text-normal),
+   var(--background-secondary)) so the plugin follows the user's theme. */

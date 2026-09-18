@@ -1,0 +1,12 @@
+# build output
+node_modules/
+main.js
+*.js.map
+
+# Obsidian plugin runtime data — this will contain your TMDB API key once
+# Phase 1 lands. Never commit it.
+data.json
+
+# OS/editor cruft
+.DS_Store
+*.log
