@@ -1,0 +1,252 @@
+import type { TMDBDetails } from "../api/tmdb-types";
+import { IndexCache } from "./index-cache";
+import { isValidRating, MediaEntry, MediaType, WatchStatus } from "./models";
+import { MediaEntryDraft, VaultStore } from "./vault-store";
+import type { TFile } from "obsidian";
+
+export class DuplicateEntryError extends Error {
+	constructor(title: string) {
+		super(`"${title}" is already in your library.`);
+		this.name = "DuplicateEntryError";
+	}
+}
+
+export class EntryNotFoundError extends Error {
+	constructor(id: string) {
+		super(`No library entry with id "${id}".`);
+		this.name = "EntryNotFoundError";
+	}
+}
+
+export class MissingNoteError extends Error {
+	constructor(title: string, filePath: string) {
+		super(`The note for "${title}" seems to have been moved or deleted (expected at "${filePath}").`);
+		this.name = "MissingNoteError";
+	}
+}
+
+function todayIso(): string {
+	return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * The single façade the UI is allowed to call for anything involving the
+ * library. Coordinates VaultStore (file I/O) and IndexCache (dedupe/lookup)
+ * and keeps an in-memory copy of every entry so the Library View (Phase 5)
+ * doesn't need to re-read the vault on every render.
+ */
+export class LibraryRepository {
+	private readonly entriesById = new Map<string, MediaEntry>();
+
+	constructor(private readonly vaultStore: VaultStore, private readonly indexCache: IndexCache) {}
+
+	// ---- loading / reading --------------------------------------------------
+
+	/** Full scan of the vault's library folder. Call once at plugin startup. */
+	async loadAll(): Promise<{ entries: MediaEntry[]; skippedCount: number }> {
+		const { entries, skipped } = await this.vaultStore.readAllEntries();
+
+		this.entriesById.clear();
+		for (const entry of entries) {
+			this.entriesById.set(entry.id, entry);
+		}
+		this.indexCache.rebuildFrom(entries);
+
+		return { entries, skippedCount: skipped };
+	}
+
+	getAll(): MediaEntry[] {
+		return Array.from(this.entriesById.values());
+	}
+
+	getById(id: string): MediaEntry | null {
+		return this.entriesById.get(id) ?? null;
+	}
+
+	isInLibrary(mediaType: MediaType, tmdbId: number): boolean {
+		return this.indexCache.has(mediaType, tmdbId);
+	}
+
+	// ---- adding ---------------------------------------------------------------
+
+	async addToWatchlist(details: TMDBDetails): Promise<MediaEntry> {
+		return this.createEntry(details, {
+			status: "watchlist",
+			rating: null,
+			review: null,
+			watchedDate: null,
+			watchCount: 0,
+		});
+	}
+
+	async addAsWatched(
+		details: TMDBDetails,
+		opts: { rating?: number | null; review?: string | null; watchedDate?: string } = {}
+	): Promise<MediaEntry> {
+		return this.createEntry(details, {
+			status: "watched",
+			rating: opts.rating ?? null,
+			review: opts.review ?? null,
+			watchedDate: opts.watchedDate ?? todayIso(),
+			watchCount: 1,
+		});
+	}
+
+	private async createEntry(
+		details: TMDBDetails,
+		init: {
+			status: WatchStatus;
+			rating: number | null;
+			review: string | null;
+			watchedDate: string | null;
+			watchCount: number;
+		}
+	): Promise<MediaEntry> {
+		if (this.indexCache.has(details.mediaType, details.tmdbId)) {
+			throw new DuplicateEntryError(details.title);
+		}
+
+		const draft: MediaEntryDraft = {
+			id: `${details.mediaType}-${details.tmdbId}`,
+			tmdbId: details.tmdbId,
+			mediaType: details.mediaType,
+			title: details.title,
+			year: details.year,
+			status: init.status,
+			rating: init.rating !== null && isValidRating(init.rating) ? init.rating : null,
+			watchedDate: init.watchedDate,
+			watchCount: init.watchCount,
+			dateAdded: new Date().toISOString(),
+			review: init.review,
+			posterPath: details.posterPath,
+			backdropPath: details.backdropPath,
+			genres: details.genres,
+			overview: details.overview,
+			runtime: details.mediaType === "movie" ? details.runtime : null,
+			numberOfSeasons: details.mediaType === "tv" ? details.numberOfSeasons ?? undefined : undefined,
+			numberOfEpisodes: details.mediaType === "tv" ? details.numberOfEpisodes ?? undefined : undefined,
+			director: details.mediaType === "movie" ? details.director ?? undefined : undefined,
+			creators: details.mediaType === "tv" ? details.creators : undefined,
+		};
+
+		const entry = await this.vaultStore.createNote(draft);
+		this.entriesById.set(entry.id, entry);
+		this.indexCache.set(entry.mediaType, entry.tmdbId, entry.filePath);
+		return entry;
+	}
+
+	// ---- editing ----------------------------------------------------------
+
+	async setStatus(id: string, status: WatchStatus): Promise<MediaEntry> {
+		const entry = this.requireEntry(id);
+		const file = this.requireFile(id);
+		await this.vaultStore.updateFrontmatter(file, (fm) => {
+			fm.status = status;
+		});
+		return this.applyAndStore({ ...entry, status });
+	}
+
+	async updateWatchedDetails(
+		id: string,
+		updates: { rating?: number | null; review?: string | null; watchedDate?: string | null }
+	): Promise<MediaEntry> {
+		const entry = this.requireEntry(id);
+		const file = this.requireFile(id);
+		const nextRating =
+			updates.rating === undefined
+				? entry.rating
+				: updates.rating !== null && isValidRating(updates.rating)
+				? updates.rating
+				: null;
+
+		if (updates.rating !== undefined || updates.watchedDate !== undefined) {
+			await this.vaultStore.updateFrontmatter(file, (fm) => {
+				if (updates.rating !== undefined) fm.rating = nextRating;
+				if (updates.watchedDate !== undefined) fm.watched_date = updates.watchedDate;
+			});
+		}
+
+		if (updates.review !== undefined) {
+			await this.vaultStore.updateReview(file, updates.review ?? "");
+		}
+
+		return this.applyAndStore({
+			...entry,
+			rating: nextRating,
+			watchedDate: updates.watchedDate !== undefined ? updates.watchedDate : entry.watchedDate,
+			review: updates.review !== undefined ? updates.review : entry.review,
+		});
+	}
+
+	async addRewatch(
+		id: string,
+		opts: { date?: string; rating?: number | null; note?: string } = {}
+	): Promise<MediaEntry> {
+		const entry = this.requireEntry(id);
+		const file = this.requireFile(id);
+
+		const date = opts.date ?? todayIso();
+		const rating =
+			opts.rating !== undefined && opts.rating !== null && isValidRating(opts.rating)
+				? opts.rating
+				: entry.rating;
+		const nextWatchCount = entry.watchCount + 1;
+
+		await this.vaultStore.updateFrontmatter(file, (fm) => {
+			fm.status = "watched";
+			fm.watched_date = date;
+			fm.watch_count = nextWatchCount;
+			fm.rating = rating;
+		});
+
+		const stars = rating !== null ? ` — ${rating.toFixed(1)}★` : "";
+		const note = opts.note ? ` — ${opts.note}` : "";
+		await this.vaultStore.appendWatchLogLine(file, `- ${date}${stars}${note}`);
+
+		return this.applyAndStore({
+			...entry,
+			status: "watched",
+			watchedDate: date,
+			watchCount: nextWatchCount,
+			rating,
+		});
+	}
+
+	// ---- deleting ---------------------------------------------------------
+
+	async deleteEntry(id: string): Promise<void> {
+		const entry = this.requireEntry(id);
+		const file = this.vaultStore.getFileByPath(entry.filePath);
+		if (file) {
+			await this.vaultStore.deleteNote(file);
+		}
+		this.entriesById.delete(id);
+		this.indexCache.delete(entry.mediaType, entry.tmdbId);
+	}
+
+	// ---- internals ----------------------------------------------------------
+
+	private requireEntry(id: string): MediaEntry {
+		const entry = this.entriesById.get(id);
+		if (!entry) throw new EntryNotFoundError(id);
+		return entry;
+	}
+
+	private requireFile(id: string): TFile {
+		const entry = this.requireEntry(id);
+		const file = this.vaultStore.getFileByPath(entry.filePath);
+		if (!file) throw new MissingNoteError(entry.title, entry.filePath);
+		return file;
+	}
+
+	/**
+	 * Stores an already-computed entry (we know what we just wrote, so there's
+	 * no need to re-read it from the vault — see the comment on
+	 * VaultStore.createNote for why re-reading immediately after a write is
+	 * unreliable) and returns it for convenience.
+	 */
+	private applyAndStore(entry: MediaEntry): MediaEntry {
+		this.entriesById.set(entry.id, entry);
+		return entry;
+	}
+}

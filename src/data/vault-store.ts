@@ -1,0 +1,314 @@
+import { App, getFrontMatterInfo, TFile, TFolder } from "obsidian";
+import { isValidRating, MediaEntry, MediaType, WatchStatus } from "./models";
+import type { CineVaultSettings } from "../settings/settings";
+
+const SCHEMA_VERSION = 1;
+
+/** Everything needed to write a brand-new note, before it has a filePath. */
+export type MediaEntryDraft = Omit<MediaEntry, "filePath">;
+
+const REVIEW_START = "<!-- cinevault:review:start -->";
+const REVIEW_END = "<!-- cinevault:review:end -->";
+const WATCHLOG_START = "<!-- cinevault:watchlog:start -->";
+const WATCHLOG_END = "<!-- cinevault:watchlog:end -->";
+
+/**
+ * The only code in CineVault that creates, reads, updates, or deletes the
+ * Markdown notes backing the library. Everything else — the Repository,
+ * eventually the UI — goes through here rather than touching TFile or
+ * frontmatter directly.
+ *
+ * Frontmatter mutations use FileManager.processFrontMatter (the API
+ * Obsidian's own plugin guidelines call for, rather than hand-writing
+ * YAML on an existing file — see docs.obsidian.md/Plugins/Releasing/
+ * Plugin+guidelines#Prefer+FileManager.processFrontMatter). New notes are
+ * the one exception: they're written as a single complete string via
+ * Vault.create(), because processFrontMatter has a documented quirk where
+ * calling it on a file with *no* existing frontmatter block can fail to
+ * add the surrounding "---" delimiters. Writing the whole file ourselves
+ * at creation time sidesteps that entirely.
+ *
+ * Body edits (review text, watch log) go through Vault.process(), which
+ * atomically reads-modifies-writes — preferred over read()+modify() to
+ * avoid clobbering a concurrent change.
+ */
+export class VaultStore {
+	constructor(private readonly app: App, private readonly getSettings: () => CineVaultSettings) {}
+
+	// ---- folder / path helpers -------------------------------------------
+
+	private folderForMediaType(mediaType: MediaType): string {
+		const { libraryRootFolder, organizeSubfolders } = this.getSettings();
+		if (!organizeSubfolders) return libraryRootFolder;
+		return `${libraryRootFolder}/${mediaType === "movie" ? "Movies" : "TV Shows"}`;
+	}
+
+	private async ensureFolder(path: string): Promise<void> {
+		const segments = path.split("/").filter(Boolean);
+		let current = "";
+		for (const segment of segments) {
+			current = current ? `${current}/${segment}` : segment;
+			const existing = this.app.vault.getAbstractFileByPath(current);
+			if (!existing) {
+				await this.app.vault.createFolder(current);
+			} else if (!(existing instanceof TFolder)) {
+				throw new Error(`CineVault: "${current}" exists in the vault but is not a folder.`);
+			}
+		}
+	}
+
+	private sanitizeForFilename(title: string): string {
+		// Strip characters that are illegal (or awkward) in filenames across
+		// Windows/macOS/Linux: \ / : * ? " < > |
+		return title.replace(/[\\/:*?"<>|]/g, "").trim();
+	}
+
+	private pathExists(path: string): boolean {
+		return this.app.vault.getAbstractFileByPath(path) !== null;
+	}
+
+	private uniquePath(folder: string, title: string, year: number | null, tmdbId: number): string {
+		const base = year ? `${this.sanitizeForFilename(title)} (${year})` : this.sanitizeForFilename(title);
+
+		let candidate = `${folder}/${base}.md`;
+		if (!this.pathExists(candidate)) return candidate;
+
+		candidate = `${folder}/${base} [tmdb-${tmdbId}].md`;
+		if (!this.pathExists(candidate)) return candidate;
+
+		// Extremely unlikely fallback — even the tmdb-id-qualified name collides.
+		let n = 2;
+		while (this.pathExists(`${folder}/${base} [tmdb-${tmdbId}]-${n}.md`)) n++;
+		return `${folder}/${base} [tmdb-${tmdbId}]-${n}.md`;
+	}
+
+	getFileByPath(path: string): TFile | null {
+		const file = this.app.vault.getAbstractFileByPath(path);
+		return file instanceof TFile ? file : null;
+	}
+
+	// ---- create -------------------------------------------------------------
+
+	async createNote(draft: MediaEntryDraft): Promise<MediaEntry> {
+		const folder = this.folderForMediaType(draft.mediaType);
+		await this.ensureFolder(folder);
+
+		const path = this.uniquePath(folder, draft.title, draft.year, draft.tmdbId);
+		const content = serializeNoteContent(draft);
+		await this.app.vault.create(path, content);
+
+		// Deliberately not reading the file back here. Obsidian's
+		// metadataCache indexes a brand-new file asynchronously, so
+		// getFileCache() immediately after Vault.create() can return stale
+		// (or no) data even though the file itself was written correctly —
+		// we already know exactly what we just wrote, so there's nothing to
+		// gain from re-reading it and a real race to lose by doing so.
+		return { ...draft, filePath: path };
+	}
+
+	// ---- read -----------------------------------------------------------
+
+	/** Returns null if the file isn't a CineVault note (no/invalid frontmatter). */
+	async readEntry(file: TFile): Promise<MediaEntry | null> {
+		const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter;
+		if (!frontmatter) return null;
+
+		const content = await this.app.vault.cachedRead(file);
+		const body = content.slice(getFrontMatterInfo(content).contentStart);
+		const review = extractMarkedSection(body, REVIEW_START, REVIEW_END);
+
+		return frontmatterToEntry(frontmatter, review, file.path);
+	}
+
+	/** Scans the whole library folder. Files that can't be read as CineVault notes are skipped, not thrown. */
+	async readAllEntries(): Promise<{ entries: MediaEntry[]; skipped: number }> {
+		const { libraryRootFolder } = this.getSettings();
+		const prefix = `${libraryRootFolder}/`;
+		const candidateFiles = this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(prefix));
+
+		const entries: MediaEntry[] = [];
+		let skipped = 0;
+
+		for (const file of candidateFiles) {
+			try {
+				const entry = await this.readEntry(file);
+				if (entry) {
+					entries.push(entry);
+				} else {
+					skipped++;
+				}
+			} catch (err) {
+				skipped++;
+				console.error(`CineVault: could not read "${file.path}" as a library note.`, err);
+			}
+		}
+
+		return { entries, skipped };
+	}
+
+	// ---- update -----------------------------------------------------------
+
+	async updateFrontmatter(file: TFile, mutate: (fm: Record<string, unknown>) => void): Promise<void> {
+		await this.app.fileManager.processFrontMatter(file, mutate);
+	}
+
+	async updateReview(file: TFile, review: string): Promise<void> {
+		await this.app.vault.process(file, (data) => {
+			const info = getFrontMatterInfo(data);
+			const before = data.slice(0, info.contentStart);
+			const body = data.slice(info.contentStart);
+			return before + replaceMarkedSection(body, REVIEW_START, REVIEW_END, "Review", review);
+		});
+	}
+
+	async appendWatchLogLine(file: TFile, line: string): Promise<void> {
+		await this.app.vault.process(file, (data) => {
+			const info = getFrontMatterInfo(data);
+			const before = data.slice(0, info.contentStart);
+			const body = data.slice(info.contentStart);
+			const existing = extractMarkedSection(body, WATCHLOG_START, WATCHLOG_END) ?? "";
+			const updated = existing ? `${existing}\n${line}` : line;
+			return before + replaceMarkedSection(body, WATCHLOG_START, WATCHLOG_END, "Watch Log", updated);
+		});
+	}
+
+	// ---- delete -----------------------------------------------------------
+
+	/** Uses FileManager.trashFile rather than Vault.delete, per Obsidian's plugin
+	 * guidelines, so the note goes wherever the user's own trash preference says. */
+	async deleteNote(file: TFile): Promise<void> {
+		await this.app.fileManager.trashFile(file);
+	}
+}
+
+// ---- section marker helpers (operate on body text, post-frontmatter) -----
+
+function extractMarkedSection(body: string, startMarker: string, endMarker: string): string | null {
+	const start = body.indexOf(startMarker);
+	const end = body.indexOf(endMarker);
+	if (start === -1 || end === -1 || end < start) return null;
+	return body.slice(start + startMarker.length, end).trim();
+}
+
+function replaceMarkedSection(
+	body: string,
+	startMarker: string,
+	endMarker: string,
+	heading: string,
+	newContent: string
+): string {
+	const startIdx = body.indexOf(startMarker);
+	const endIdx = body.indexOf(endMarker);
+
+	if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+		const before = body.slice(0, startIdx + startMarker.length);
+		const after = body.slice(endIdx);
+		return `${before}\n${newContent}\n${after}`;
+	}
+
+	// Markers don't exist yet on this note — append a fresh section.
+	const trimmed = body.replace(/\s+$/, "");
+	const block = `## ${heading}\n${startMarker}\n${newContent}\n${endMarker}\n`;
+	return trimmed ? `${trimmed}\n\n${block}` : block;
+}
+
+// ---- frontmatter <-> MediaEntry -----------------------------------------
+
+function frontmatterToEntry(fm: Record<string, unknown>, review: string | null, filePath: string): MediaEntry | null {
+	const tmdbId = fm.tmdb_id;
+	const mediaType = fm.media_type;
+	const title = fm.title;
+
+	// Core identity fields must be well-formed, or this isn't (or is no
+	// longer) a valid CineVault note — skip it rather than guessing.
+	if (typeof tmdbId !== "number" || (mediaType !== "movie" && mediaType !== "tv") || typeof title !== "string") {
+		return null;
+	}
+
+	const rawRating = typeof fm.rating === "number" ? fm.rating : null;
+
+	return {
+		id: `${mediaType}-${tmdbId}`,
+		tmdbId,
+		mediaType,
+		title,
+		year: typeof fm.year === "number" ? fm.year : null,
+		status: fm.status === "watched" ? "watched" : ("watchlist" as WatchStatus),
+		rating: rawRating !== null && isValidRating(rawRating) ? rawRating : null,
+		watchedDate: typeof fm.watched_date === "string" ? fm.watched_date : null,
+		watchCount: typeof fm.watch_count === "number" ? fm.watch_count : 0,
+		dateAdded: typeof fm.date_added === "string" ? fm.date_added : new Date().toISOString(),
+		review: review || null,
+		posterPath: typeof fm.poster_path === "string" ? fm.poster_path : null,
+		backdropPath: typeof fm.backdrop_path === "string" ? fm.backdrop_path : null,
+		genres: Array.isArray(fm.genres) ? fm.genres.filter((g): g is string => typeof g === "string") : [],
+		overview: typeof fm.overview === "string" ? fm.overview : "",
+		runtime: typeof fm.runtime === "number" ? fm.runtime : null,
+		numberOfSeasons: typeof fm.number_of_seasons === "number" ? fm.number_of_seasons : undefined,
+		numberOfEpisodes: typeof fm.number_of_episodes === "number" ? fm.number_of_episodes : undefined,
+		director: typeof fm.director === "string" ? fm.director : undefined,
+		creators: Array.isArray(fm.creators) ? fm.creators.filter((c): c is string => typeof c === "string") : undefined,
+		filePath,
+	};
+}
+
+function buildFrontmatterFields(entry: MediaEntryDraft): Array<[string, unknown]> {
+	const fields: Array<[string, unknown]> = [
+		["tmdb_id", entry.tmdbId],
+		["media_type", entry.mediaType],
+		["title", entry.title],
+		["year", entry.year],
+		["status", entry.status],
+		["rating", entry.rating],
+		["watched_date", entry.watchedDate],
+		["watch_count", entry.watchCount],
+		["date_added", entry.dateAdded],
+		["poster_path", entry.posterPath],
+		["backdrop_path", entry.backdropPath],
+		["genres", entry.genres],
+		["overview", entry.overview],
+	];
+
+	if (entry.mediaType === "movie") {
+		fields.push(["runtime", entry.runtime]);
+		fields.push(["director", entry.director ?? null]);
+	} else {
+		fields.push(["number_of_seasons", entry.numberOfSeasons ?? null]);
+		fields.push(["number_of_episodes", entry.numberOfEpisodes ?? null]);
+		fields.push(["creators", entry.creators ?? []]);
+	}
+
+	fields.push(["schema_version", SCHEMA_VERSION]);
+	return fields;
+}
+
+function yamlScalar(value: unknown): string {
+	if (value === null || value === undefined) return "null";
+	if (typeof value === "number" || typeof value === "boolean") return String(value);
+	if (Array.isArray(value)) return `[${value.map((v) => yamlScalar(v)).join(", ")}]`;
+	return yamlString(String(value));
+}
+
+function yamlString(value: string): string {
+	// Double-quoted YAML scalar — safe for titles/overviews containing
+	// colons, quotes, etc. Collapse newlines since our fields are
+	// single-line values.
+	const escaped = value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, " ");
+	return `"${escaped}"`;
+}
+
+function serializeFrontmatter(fields: Array<[string, unknown]>): string {
+	const lines = fields.map(([key, value]) => `${key}: ${yamlScalar(value)}`);
+	return `---\n${lines.join("\n")}\n---\n`;
+}
+
+function serializeNoteContent(entry: MediaEntryDraft): string {
+	const frontmatter = serializeFrontmatter(buildFrontmatterFields(entry));
+
+	const reviewBlock = ["## Review", REVIEW_START, entry.review ?? "", REVIEW_END, ""].join("\n");
+
+	const watchLogBlock =
+		entry.watchCount > 0 ? ["## Watch Log", WATCHLOG_START, WATCHLOG_END, ""].join("\n") : "";
+
+	return `${frontmatter}\n${reviewBlock}\n${watchLogBlock}`;
+}
