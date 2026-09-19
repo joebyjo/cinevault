@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type CineVaultPlugin from "../../main";
 import { DEFAULT_SETTINGS } from "./settings";
 
@@ -19,9 +19,7 @@ export class CineVaultSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName("TMDB API key")
 			.setDesc(
-				"Required for searching and fetching movie/TV metadata. Get a free key at themoviedb.org/settings/api. " +
-					"Stored locally in this plugin's data.json and only ever sent to TMDB — never anywhere else. " +
-					"(Connection testing arrives in the next phase, once TMDB search itself is built.)"
+				"Required for searching and fetching movie/TV metadata. Get a free key at themoviedb.org/settings/api. "
 			)
 			.addText((text) => {
 				text.inputEl.type = "password";
@@ -33,6 +31,14 @@ export class CineVaultSettingTab extends PluginSettingTab {
 						this.plugin.settings.tmdbApiKey = value.trim();
 						await this.plugin.saveSettings();
 					});
+			})
+			.addButton((button) => {
+				button.setButtonText("Test connection").onClick(async () => {
+					button.setDisabled(true).setButtonText("Testing…");
+					const result = await this.plugin.tmdbService.testApiKey();
+					button.setDisabled(false).setButtonText("Test connection");
+					new Notice(result.ok ? "Connected to TMDB successfully." : result.message);
+				});
 			});
 
 		new Setting(containerEl)
