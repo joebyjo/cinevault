@@ -1,3 +1,237 @@
-/* CineVault styles will go here as UI phases land.
-   We'll lean on Obsidian's CSS variables (e.g. var(--text-normal),
-   var(--background-secondary)) so the plugin follows the user's theme. */
+/* CineVault styles — built on Obsidian's CSS variables so the plugin
+   follows the user's active theme (light/dark, accent color, corner
+   radius, etc.) rather than hardcoding colors. */
+
+.cinevault-modal {
+	width: min(520px, 90vw);
+}
+
+.cinevault-hint {
+	color: var(--text-muted);
+	font-size: 0.9em;
+}
+
+.cinevault-error {
+	color: var(--text-error);
+	font-size: 0.9em;
+}
+
+/* ---- search screen ---- */
+
+.cinevault-search-input {
+	width: 100%;
+	padding: 0.5em 0.75em;
+	margin-bottom: 0.75em;
+	font-size: 1em;
+	border-radius: var(--radius-s);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	color: var(--text-normal);
+}
+
+.cinevault-search-results {
+	max-height: 360px;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25em;
+}
+
+.cinevault-result-row {
+	display: flex;
+	gap: 0.75em;
+	padding: 0.5em;
+	border-radius: var(--radius-s);
+	cursor: pointer;
+}
+
+.cinevault-result-row:hover {
+	background: var(--background-modifier-hover);
+}
+
+.cinevault-result-row.is-added {
+	opacity: 0.6;
+}
+
+.cinevault-result-poster,
+.cinevault-confirm-poster {
+	flex-shrink: 0;
+	width: 46px;
+	border-radius: var(--radius-s);
+	overflow: hidden;
+	background: var(--background-modifier-border);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.cinevault-confirm-poster {
+	width: 100px;
+	height: fit-content;
+}
+
+.cinevault-result-poster img,
+.cinevault-confirm-poster img {
+	width: 100%;
+	display: block;
+}
+
+.cinevault-poster-placeholder {
+	font-size: 1.4em;
+	padding: 0.6em 0;
+}
+
+.cinevault-result-info {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-width: 0;
+}
+
+.cinevault-result-title {
+	font-weight: 600;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.cinevault-result-meta {
+	color: var(--text-muted);
+	font-size: 0.85em;
+}
+
+.cinevault-result-added-badge {
+	color: var(--text-accent);
+	font-size: 0.8em;
+	margin-top: 0.2em;
+}
+
+/* ---- confirm / rate screens ---- */
+
+.cinevault-back-link {
+	background: none;
+	border: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	cursor: pointer;
+	padding: 0;
+	margin-bottom: 0.75em;
+	font-size: 0.9em;
+}
+
+.cinevault-back-link:hover {
+	color: var(--text-normal);
+	background: none;
+}
+
+.cinevault-confirm-header {
+	display: flex;
+	gap: 1em;
+	margin-bottom: 0.75em;
+}
+
+.cinevault-confirm-info h3 {
+	margin: 0 0 0.2em 0;
+}
+
+.cinevault-confirm-credit,
+.cinevault-confirm-genres {
+	color: var(--text-muted);
+	font-size: 0.9em;
+}
+
+.cinevault-confirm-overview {
+	font-size: 0.9em;
+	color: var(--text-normal);
+	margin-bottom: 1em;
+}
+
+.cinevault-confirm-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5em;
+	margin-top: 1em;
+}
+
+.cinevault-field-label {
+	font-weight: 600;
+	margin-right: 0.75em;
+}
+
+.cinevault-rating-row {
+	display: flex;
+	align-items: center;
+	margin-bottom: 1em;
+}
+
+.cinevault-review-textarea {
+	width: 100%;
+}
+
+/* ---- rating input ---- */
+
+.cinevault-rating-input {
+	display: flex;
+	align-items: center;
+	gap: 0.75em;
+}
+
+.cinevault-rating-stars {
+	display: flex;
+}
+
+.cinevault-star {
+	position: relative;
+	width: var(--font-ui-large);
+	height: var(--font-ui-large);
+	overflow: hidden;
+	cursor: pointer;
+	flex: 0 0 var(--font-ui-large);
+}
+
+.cinevault-star-bg,
+.cinevault-star-fill-wrap {
+	position: absolute;
+	top: 0;
+	left: 0;
+
+	width: var(--font-ui-large);
+	height: var(--font-ui-large);
+
+	display: block;
+
+	font-size: var(--font-ui-large);
+	line-height: var(--font-ui-large);
+}
+
+.cinevault-star-bg {
+	 color: var(--background-modifier-form-field);
+}
+
+.cinevault-star-fill-wrap {
+	overflow: hidden;
+	width: 0;
+}
+
+.cinevault-star-fill {
+	display: block;
+	width: var(--font-ui-large);
+	height: var(--font-ui-large);
+	color: var(--text-accent, var(--interactive-accent));
+	white-space: nowrap;
+}
+
+.cinevault-rating-clear {
+	font-size: 0.85em;
+	color: var(--text-muted);
+	background: none;
+	border: none;
+	box-shadow: none;
+	cursor: pointer;
+	padding: 0;
+}
+
+.cinevault-rating-clear:hover {
+	color: var(--text-normal);
+	background: none;
+}
