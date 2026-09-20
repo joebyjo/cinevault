@@ -1,4 +1,4 @@
-import { Notice, Plugin } from "obsidian";
+import { Notice, Plugin, WorkspaceLeaf } from "obsidian";
 import { CineVaultSettings, DEFAULT_SETTINGS } from "./src/settings/settings";
 import { CineVaultSettingTab } from "./src/settings/SettingsTab";
 import { TmdbService } from "./src/api/tmdb-service";
@@ -6,6 +6,8 @@ import { VaultStore } from "./src/data/vault-store";
 import { IndexCache } from "./src/data/index-cache";
 import { LibraryRepository } from "./src/data/library-repository";
 import { AddMediaModal } from "./src/ui/AddMediaModal";
+import { LibraryView, VIEW_TYPE_LIBRARY } from "./src/ui/LibraryView";
+import type { LibraryTab } from "./src/ui/library-filters";
 
 export default class CineVaultPlugin extends Plugin {
 	settings!: CineVaultSettings;
@@ -25,31 +27,43 @@ export default class CineVaultPlugin extends Plugin {
 
 		this.addSettingTab(new CineVaultSettingTab(this.app, this));
 
+		this.registerView(
+			VIEW_TYPE_LIBRARY,
+			(leaf) => new LibraryView(leaf, this.repository, () => this.openAddMediaModal())
+		);
+
 		// Defer the initial vault-wide scan until Obsidian's own layout has
 		// finished loading — see loadLibrary() below for why.
 		this.app.workspace.onLayoutReady(() => {
 			this.loadLibrary();
 		});
 
-		this.addRibbonIcon("clapperboard", "Add movie or TV show", () => {
-			this.openAddMediaModal();
+		this.addRibbonIcon("clapperboard", "Open CineVault library", () => {
+			this.activateLibraryView();
+		});
+
+		this.addCommand({
+			id: "cinevault-open-library",
+			name: "CineVault: Open Library",
+			callback: () => this.activateLibraryView(),
+		});
+
+		this.addCommand({
+			id: "cinevault-open-watchlist",
+			name: "CineVault: Open Watchlist",
+			callback: () => this.activateLibraryView("watchlist"),
+		});
+
+		this.addCommand({
+			id: "cinevault-open-watched",
+			name: "CineVault: Open Watched",
+			callback: () => this.activateLibraryView("watched"),
 		});
 
 		this.addCommand({
 			id: "cinevault-add-media",
 			name: "CineVault: Add movie or TV show",
 			callback: () => this.openAddMediaModal(),
-		});
-
-		// Still temporary — replaced by the real Library View in Phase 5.
-		this.addCommand({
-			id: "cinevault-print-library",
-			name: "CineVault: Print library to console (dev)",
-			callback: () => {
-				const all = this.repository.getAll();
-				console.log(`CineVault: ${all.length} entries in memory:`, all);
-				new Notice(`${all.length} entries — check the developer console.`);
-			},
 		});
 	}
 
@@ -72,6 +86,36 @@ export default class CineVaultPlugin extends Plugin {
 			return;
 		}
 		new AddMediaModal(this.app, this.tmdbService, this.repository).open();
+	}
+
+	/**
+	 * Opens the Library View, reusing an existing leaf if one is already
+	 * open rather than creating a duplicate (per Obsidian's own guidance:
+	 * never hold a reference to a view instance yourself — look it up via
+	 * getLeavesOfType each time instead). Passing initialTab uses the
+	 * view's setState/getState pair rather than reaching into the view
+	 * instance directly.
+	 */
+	private async activateLibraryView(initialTab?: LibraryTab): Promise<void> {
+		const { workspace } = this.app;
+		const existing = workspace.getLeavesOfType(VIEW_TYPE_LIBRARY);
+
+		let leaf: WorkspaceLeaf;
+		if (existing.length > 0) {
+			leaf = existing[0];
+			if (initialTab) {
+				await leaf.setViewState({ type: VIEW_TYPE_LIBRARY, active: true, state: { activeTab: initialTab } });
+			}
+		} else {
+			leaf = workspace.getLeaf("tab");
+			await leaf.setViewState({
+				type: VIEW_TYPE_LIBRARY,
+				active: true,
+				state: initialTab ? { activeTab: initialTab } : undefined,
+			});
+		}
+
+		workspace.revealLeaf(leaf);
 	}
 
 	private async loadLibrary(): Promise<void> {

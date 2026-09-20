@@ -32,13 +32,29 @@ function todayIso(): string {
 /**
  * The single façade the UI is allowed to call for anything involving the
  * library. Coordinates VaultStore (file I/O) and IndexCache (dedupe/lookup)
- * and keeps an in-memory copy of every entry so the Library View (Phase 5)
- * doesn't need to re-read the vault on every render.
+ * and keeps an in-memory copy of every entry so LibraryView doesn't need
+ * to re-read the vault on every render — it just calls getAll() and
+ * subscribes via onChange() to know when to refresh.
  */
 export class LibraryRepository {
 	private readonly entriesById = new Map<string, MediaEntry>();
+	private readonly changeListeners = new Set<() => void>();
 
 	constructor(private readonly vaultStore: VaultStore, private readonly indexCache: IndexCache) {}
+
+	/**
+	 * Registers a callback to run after any mutation (load, add, edit,
+	 * delete). Returns an unsubscribe function. Used by LibraryView to
+	 * refresh itself when data changes elsewhere (e.g. the Add modal).
+	 */
+	onChange(listener: () => void): () => void {
+		this.changeListeners.add(listener);
+		return () => this.changeListeners.delete(listener);
+	}
+
+	private notifyChange(): void {
+		for (const listener of this.changeListeners) listener();
+	}
 
 	// ---- loading / reading --------------------------------------------------
 
@@ -52,6 +68,7 @@ export class LibraryRepository {
 		}
 		this.indexCache.rebuildFrom(entries);
 
+		this.notifyChange();
 		return { entries, skippedCount: skipped };
 	}
 
@@ -132,6 +149,7 @@ export class LibraryRepository {
 		const entry = await this.vaultStore.createNote(draft);
 		this.entriesById.set(entry.id, entry);
 		this.indexCache.set(entry.mediaType, entry.tmdbId, entry.filePath);
+		this.notifyChange();
 		return entry;
 	}
 
@@ -222,6 +240,7 @@ export class LibraryRepository {
 		}
 		this.entriesById.delete(id);
 		this.indexCache.delete(entry.mediaType, entry.tmdbId);
+		this.notifyChange();
 	}
 
 	// ---- internals ----------------------------------------------------------
@@ -247,6 +266,7 @@ export class LibraryRepository {
 	 */
 	private applyAndStore(entry: MediaEntry): MediaEntry {
 		this.entriesById.set(entry.id, entry);
+		this.notifyChange();
 		return entry;
 	}
 }
