@@ -264,7 +264,7 @@
 
 .cinevault-library-search {
 	padding: 0.4em 0.6em;
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
 	border: 1px solid var(--background-modifier-border);
 	background: var(--background-primary);
 	color: var(--text-normal);
@@ -273,7 +273,7 @@
 
 .cinevault-library-sort {
 	padding: 0.4em 0.6em;
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
 	border: 1px solid var(--background-modifier-border);
 	background: var(--background-primary);
 	color: var(--text-normal);
@@ -292,7 +292,7 @@
 	border: none;
 	box-shadow: none;
 	padding: 0.35em 0.8em;
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
 	color: var(--text-muted);
 	cursor: pointer;
 }
@@ -310,7 +310,7 @@
 .cinevault-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-	gap: 1.25em 1em;
+	gap: 1.25em 0.5em;
 }
 
 .cinevault-empty-state {
@@ -321,7 +321,15 @@
 
 .cinevault-card {
 	cursor: pointer;
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-l);
+	padding: 10px;
+	transition:
+		background-color 0.5s ease,
+		border-color 0.5s ease;
+}
+
+.cinevault-card:hover {
+	background-color: var(--background-modifier-hover);
 }
 
 .cinevault-card:hover .cinevault-card-title {
@@ -331,7 +339,7 @@
 .cinevault-card-poster {
 	width: 100%;
 	aspect-ratio: 2 / 3;
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
 	overflow: hidden;
 	background: var(--background-modifier-border);
 	display: flex;
