@@ -370,3 +370,90 @@
 	color: var(--text-muted);
 	font-size: 0.8em;
 }
+
+/* ---- Detail View ---- */
+
+.cinevault-detail-view {
+	padding: 0 0 2em 0;
+}
+
+.cinevault-detail-backdrop {
+	width: 100%;
+	aspect-ratio: 16 / 6;
+	background-size: cover;
+	background-position: center 20%;
+	background-color: var(--background-modifier-border);
+	-webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+	mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+}
+
+.cinevault-detail-header {
+	display: flex;
+	gap: 1.5em;
+	padding: 0 1.5em;
+	margin-top: -3em;
+	position: relative;
+}
+
+.cinevault-detail-poster {
+	flex-shrink: 0;
+	width: 160px;
+	border-radius: var(--radius-m);
+	overflow: hidden;
+	background: var(--background-modifier-border);
+	box-shadow: var(--shadow-s);
+}
+
+.cinevault-detail-poster img {
+	width: 100%;
+	display: block;
+}
+
+.cinevault-detail-info {
+	padding-top: 3em;
+	min-width: 0;
+}
+
+.cinevault-detail-info h1 {
+	margin: 0 0 0.15em 0;
+}
+
+.cinevault-detail-rating {
+	color: var(--text-accent);
+	font-weight: 600;
+	margin-top: 0.4em;
+}
+
+.cinevault-detail-section {
+	padding: 0 1.5em;
+	margin-top: 1.75em;
+}
+
+.cinevault-detail-section h3 {
+	margin: 0 0 0.5em 0;
+}
+
+.cinevault-detail-review {
+	color: var(--text-normal);
+}
+
+.cinevault-detail-fact {
+	margin-bottom: 0.3em;
+}
+
+.cinevault-detail-overview {
+	margin-top: 0.75em;
+}
+
+.cinevault-detail-overview p {
+	margin: 0.3em 0 0 0;
+	color: var(--text-normal);
+}
+
+.cinevault-detail-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	padding: 0 1.5em;
+	margin-top: 1.75em;
+}

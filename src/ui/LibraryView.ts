@@ -1,4 +1,4 @@
-import { ItemView, Notice, ViewStateResult, WorkspaceLeaf } from "obsidian";
+import { ItemView, ViewStateResult, WorkspaceLeaf } from "obsidian";
 import type { LibraryRepository } from "../data/library-repository";
 import type { MediaEntry } from "../data/models";
 import {
@@ -33,7 +33,8 @@ export class LibraryView extends ItemView {
 	constructor(
 		leaf: WorkspaceLeaf,
 		private readonly repository: LibraryRepository,
-		private readonly onAddClick: () => void
+		private readonly onAddClick: () => void,
+		private readonly onOpenDetail: (entryId: string) => void
 	) {
 		super(leaf);
 	}
@@ -163,11 +164,7 @@ export class LibraryView extends ItemView {
 		container.createEl("p", { text: message, cls: "cinevault-hint cinevault-empty-state" });
 	}
 
-	/**
-	 * Phase 6 replaces the body of this method with opening a real detail
-	 * leaf. Nothing else in this file needs to change when that happens.
-	 */
 	private openDetail(entry: MediaEntry): void {
-		new Notice(`"${entry.title}" — full detail view arrives in Phase 6.`);
+		this.onOpenDetail(entry.id);
 	}
 }

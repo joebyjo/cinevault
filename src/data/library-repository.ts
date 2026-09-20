@@ -164,6 +164,41 @@ export class LibraryRepository {
 		return this.applyAndStore({ ...entry, status });
 	}
 
+	/**
+	 * Transitions an entry (typically from the watchlist) into "watched"
+	 * with a rating/review/date, ensuring watch_count becomes at least 1.
+	 * Distinct from updateWatchedDetails (which assumes the entry is
+	 * already watched and doesn't touch status/watch_count) and addRewatch
+	 * (which always increments the count and appends a Watch Log line —
+	 * not appropriate for a first watch).
+	 */
+	async markAsWatched(
+		id: string,
+		values: { rating: number | null; review: string; watchedDate: string }
+	): Promise<MediaEntry> {
+		const entry = this.requireEntry(id);
+		const file = this.requireFile(id);
+		const rating = values.rating !== null && isValidRating(values.rating) ? values.rating : null;
+		const watchCount = entry.watchCount > 0 ? entry.watchCount : 1;
+
+		await this.vaultStore.updateFrontmatter(file, (fm) => {
+			fm.status = "watched";
+			fm.watched_date = values.watchedDate;
+			fm.watch_count = watchCount;
+			fm.rating = rating;
+		});
+		await this.vaultStore.updateReview(file, values.review);
+
+		return this.applyAndStore({
+			...entry,
+			status: "watched",
+			watchedDate: values.watchedDate,
+			watchCount,
+			rating,
+			review: values.review || null,
+		});
+	}
+
 	async updateWatchedDetails(
 		id: string,
 		updates: { rating?: number | null; review?: string | null; watchedDate?: string | null }
@@ -192,7 +227,7 @@ export class LibraryRepository {
 			...entry,
 			rating: nextRating,
 			watchedDate: updates.watchedDate !== undefined ? updates.watchedDate : entry.watchedDate,
-			review: updates.review !== undefined ? updates.review : entry.review,
+			review: updates.review !== undefined ? updates.review || null : entry.review,
 		});
 	}
 

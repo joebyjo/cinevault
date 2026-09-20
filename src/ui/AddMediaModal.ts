@@ -1,9 +1,9 @@
-import { App, Modal, Notice, Setting } from "obsidian";
+import { App, Modal, Notice } from "obsidian";
 import { TmdbClient } from "../api/tmdb-client";
 import { friendlyTmdbErrorMessage, TmdbService } from "../api/tmdb-service";
 import type { TMDBDetails, TMDBSearchResult } from "../api/tmdb-types";
 import { DuplicateEntryError, LibraryRepository } from "../data/library-repository";
-import { createRatingInput, RatingInputController } from "./rating-input";
+import { renderWatchDetailsFields, WatchDetailsFieldsController, WatchDetailsValues } from "./watch-details-fields";
 
 type Screen = "search" | "confirm" | "rate";
 
@@ -31,10 +31,11 @@ export class AddMediaModal extends Modal {
 	private details: TMDBDetails | null = null;
 	private loadingDetails = false;
 
-	private pendingRating: number | null = null;
-	private pendingReview = "";
-	private pendingDate: string = todayIso();
-	private ratingController: RatingInputController | null = null;
+	private watchFields: WatchDetailsFieldsController | null = null;
+	// Captured whenever the user navigates away from the rate screen, so
+	// going back to "confirm" and forward to "rate" again doesn't lose
+	// what they'd already typed.
+	private pendingWatchValues: WatchDetailsValues = { rating: null, review: "", watchedDate: todayIso() };
 
 	constructor(
 		app: App,
@@ -58,7 +59,7 @@ export class AddMediaModal extends Modal {
 		const { contentEl } = this;
 		contentEl.empty();
 		this.resultsEl = null;
-		this.ratingController = null;
+		this.watchFields = null;
 
 		if (this.screen === "search") this.renderSearchScreen();
 		else if (this.screen === "confirm") this.renderConfirmScreen();
@@ -272,40 +273,15 @@ export class AddMediaModal extends Modal {
 		const details = this.details;
 
 		this.renderBackLink(() => {
+			// Capture whatever's been typed so it's still there if the user
+			// comes back to this screen later in the same session.
+			if (this.watchFields) this.pendingWatchValues = this.watchFields.getValues();
 			this.screen = "confirm";
 		});
 
 		contentEl.createEl("h3", { text: `Mark "${details.title}" as watched` });
 
-		const ratingRow = contentEl.createDiv({ cls: "cinevault-rating-row" });
-		ratingRow.createSpan({ text: "Rating", cls: "cinevault-field-label" });
-		this.ratingController = createRatingInput(ratingRow, {
-			initial: this.pendingRating,
-			onChange: (value) => {
-				this.pendingRating = value;
-			},
-		});
-
-		new Setting(contentEl).setName("Watched on").addText((text) => {
-			text.inputEl.type = "date";
-			text.setValue(this.pendingDate);
-			text.onChange((value) => {
-				this.pendingDate = value;
-			});
-		});
-
-		new Setting(contentEl)
-			.setName("Review")
-			.setDesc("Optional. Plain Markdown — you can keep writing in the note afterward.")
-			.addTextArea((ta) => {
-				ta.setPlaceholder("What did you think?");
-				ta.setValue(this.pendingReview);
-				ta.onChange((value) => {
-					this.pendingReview = value;
-				});
-				ta.inputEl.rows = 5;
-				ta.inputEl.addClass("cinevault-review-textarea");
-			});
+		this.watchFields = renderWatchDetailsFields(contentEl, this.pendingWatchValues);
 
 		const actions = contentEl.createDiv({ cls: "cinevault-confirm-actions" });
 		const saveBtn = actions.createEl("button", { text: "Save", cls: "mod-cta" });
@@ -313,12 +289,13 @@ export class AddMediaModal extends Modal {
 	}
 
 	private async confirmAddAsWatched(): Promise<void> {
-		if (!this.details) return;
+		if (!this.details || !this.watchFields) return;
+		const values = this.watchFields.getValues();
 		try {
 			const entry = await this.repository.addAsWatched(this.details, {
-				rating: this.ratingController?.getValue() ?? this.pendingRating,
-				review: this.pendingReview.trim() || null,
-				watchedDate: this.pendingDate || todayIso(),
+				rating: values.rating,
+				review: values.review.trim() || null,
+				watchedDate: values.watchedDate || todayIso(),
 			});
 			new Notice(`Added "${entry.title}" as watched.`);
 			this.close();

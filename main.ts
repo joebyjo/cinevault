@@ -7,6 +7,7 @@ import { IndexCache } from "./src/data/index-cache";
 import { LibraryRepository } from "./src/data/library-repository";
 import { AddMediaModal } from "./src/ui/AddMediaModal";
 import { LibraryView, VIEW_TYPE_LIBRARY } from "./src/ui/LibraryView";
+import { DetailView, VIEW_TYPE_DETAIL } from "./src/ui/DetailView";
 import type { LibraryTab } from "./src/ui/library-filters";
 
 export default class CineVaultPlugin extends Plugin {
@@ -29,8 +30,16 @@ export default class CineVaultPlugin extends Plugin {
 
 		this.registerView(
 			VIEW_TYPE_LIBRARY,
-			(leaf) => new LibraryView(leaf, this.repository, () => this.openAddMediaModal())
+			(leaf) =>
+				new LibraryView(
+					leaf,
+					this.repository,
+					() => this.openAddMediaModal(),
+					(entryId) => this.activateDetailView(entryId)
+				)
 		);
+
+		this.registerView(VIEW_TYPE_DETAIL, (leaf) => new DetailView(leaf, this.repository));
 
 		// Defer the initial vault-wide scan until Obsidian's own layout has
 		// finished loading — see loadLibrary() below for why.
@@ -113,6 +122,31 @@ export default class CineVaultPlugin extends Plugin {
 				active: true,
 				state: initialTab ? { activeTab: initialTab } : undefined,
 			});
+		}
+
+		workspace.revealLeaf(leaf);
+	}
+
+	/**
+	 * Opens a Detail tab for the given entry. Per ARCHITECTURE.md decision
+	 * #3, each title gets its own tab — but clicking the same title twice
+	 * reveals the existing tab rather than opening a duplicate, found by
+	 * checking each leaf's current state (never by holding a reference to
+	 * a view instance ourselves).
+	 */
+	private async activateDetailView(entryId: string): Promise<void> {
+		const { workspace } = this.app;
+		const existing = workspace.getLeavesOfType(VIEW_TYPE_DETAIL).find((leaf) => {
+			const state = leaf.getViewState().state as { entryId?: unknown } | undefined;
+			return state?.entryId === entryId;
+		});
+
+		let leaf: WorkspaceLeaf;
+		if (existing) {
+			leaf = existing;
+		} else {
+			leaf = workspace.getLeaf("tab");
+			await leaf.setViewState({ type: VIEW_TYPE_DETAIL, active: true, state: { entryId } });
 		}
 
 		workspace.revealLeaf(leaf);
