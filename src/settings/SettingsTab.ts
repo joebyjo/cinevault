@@ -16,7 +16,13 @@ export class CineVaultSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 
-		containerEl.createEl("h2", { text: "CineVault" });
+		// containerEl.createEl("h2", { text: "CineVault" });
+
+		// ─────────────────────────────────────────────
+		// Integrations
+		// ─────────────────────────────────────────────
+
+		containerEl.createEl("h3", { text: "Integrations" });
 
 		new Setting(containerEl)
 			.setName("TMDB API key")
@@ -33,37 +39,62 @@ export class CineVaultSettingTab extends PluginSettingTab {
 						this.plugin.settings.tmdbApiKey = value.trim();
 						await this.plugin.saveSettings();
 					});
-
-		new Setting(containerEl)
-					.setName("Notion integration token")
-					.setDesc("Optional secret used by the one-time Notion import command. It stays in this plugin's settings.")
-					.addText((text) => {
-						text.inputEl.type = "password";
-						text.inputEl.style.width = "24em";
-						text.setPlaceholder("Paste your Notion token").setValue(this.plugin.settings.notionApiToken).onChange(async (value) => {
-							this.plugin.settings.notionApiToken = value.trim();
-							await this.plugin.saveSettings();
-						});
-					});
-
-		new Setting(containerEl)
-					.setName("Notion database ID")
-					.setDesc("The ID of the Notion database containing your movie and TV entries.")
-					.addText((text) =>
-						text.setPlaceholder("Notion database ID").setValue(this.plugin.settings.notionDatabaseId).onChange(async (value) => {
-							this.plugin.settings.notionDatabaseId = value.trim();
-							await this.plugin.saveSettings();
-						})
-					);
 			})
 			.addButton((button) => {
 				button.setButtonText("Test connection").onClick(async () => {
 					button.setDisabled(true).setButtonText("Testing…");
+
 					const result = await this.plugin.tmdbService.testApiKey();
+
 					button.setDisabled(false).setButtonText("Test connection");
-					new Notice(result.ok ? "Connected to TMDB successfully." : result.message);
+
+					new Notice(
+						result.ok
+							? "Connected to TMDB successfully."
+							: result.message
+					);
 				});
 			});
+
+		new Setting(containerEl)
+			.setName("Notion integration token")
+			.setDesc(
+				"Optional secret used by the one-time Notion import command. It stays in this plugin's settings."
+			)
+			.addText((text) => {
+				text.inputEl.type = "password";
+				text.inputEl.style.width = "24em";
+				text
+					.setPlaceholder("Paste your Notion token")
+					.setValue(this.plugin.settings.notionApiToken)
+					.onChange(async (value) => {
+						this.plugin.settings.notionApiToken = value.trim();
+						await this.plugin.saveSettings();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName("Notion database ID")
+			.setDesc(
+				"The ID of the Notion database containing your movie and TV entries."
+			)
+			.addText((text) => {
+				text
+					.setPlaceholder("Notion database ID")
+					.setValue(this.plugin.settings.notionDatabaseId)
+					.onChange(async (value) => {
+						this.plugin.settings.notionDatabaseId = value.trim();
+						await this.plugin.saveSettings();
+					});
+			});
+
+
+
+		// ─────────────────────────────────────────────
+		// Library
+		// ─────────────────────────────────────────────
+
+		containerEl.createEl("h3", { text: "Library" });
 
 		new Setting(containerEl)
 			.setName("Library folder")
@@ -85,7 +116,7 @@ export class CineVaultSettingTab extends PluginSettingTab {
 			.setName("Organize into Movies / TV Shows subfolders")
 			.setDesc(
 				'When on, notes are split into "Movies" and "TV Shows" (or your custom names below) subfolders ' +
-					"inside your library folder. When off, everything is stored directly in the library folder."
+				"inside your library folder. When off, everything is stored directly in the library folder."
 			)
 			.addToggle((toggle) =>
 				toggle.setValue(this.plugin.settings.organizeSubfolders).onChange(async (value) => {
@@ -125,12 +156,18 @@ export class CineVaultSettingTab extends PluginSettingTab {
 				);
 		}
 
+		// ─────────────────────────────────────────────
+		// Ratings
+		// ─────────────────────────────────────────────
+
+		containerEl.createEl("h3", { text: "Ratings" });
+
 		new Setting(containerEl)
 			.setName("Maximum rating")
 			.setDesc(
 				`The top of your rating scale — always in 0.5 steps from 0.5 up to this (between ${MIN_MAX_RATING} and ${MAX_MAX_RATING}). ` +
-					"Changing this only affects ratings you create or edit from now on: existing ratings keep the scale " +
-					"they were originally recorded under and are shown that way (e.g. \u2605 4.5/5 next to \u2605 8/10), never rescaled automatically."
+				"Changing this only affects ratings you create or edit from now on: existing ratings keep the scale " +
+				"they were originally recorded under and are shown that way (e.g. \u2605 4.5/5 next to \u2605 8/10), never rescaled automatically."
 			)
 			.addText((text) => {
 				text.inputEl.type = "number";
@@ -165,6 +202,12 @@ export class CineVaultSettingTab extends PluginSettingTab {
 					})
 			);
 
+		// ─────────────────────────────────────────────
+		// About
+		// ─────────────────────────────────────────────
+
+		// containerEl.createEl("h3", { text: "About" });
+
 		containerEl.createEl("p", {
 			text: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
 			cls: "setting-item-description",
@@ -172,12 +215,8 @@ export class CineVaultSettingTab extends PluginSettingTab {
 	}
 
 	/**
-	 * Sanitizes a folder-name field's input (illegal characters stripped,
-	 * whitespace trimmed, empty falls back to the default for that slot),
-	 * saves it, and — if sanitizing changed what the user typed — reflects
-	 * that back into the field so the UI never silently disagrees with
-	 * what's actually stored. Also warns (without blocking) if both folder
-	 * names end up identical, since that's allowed but probably unintended.
+	 * Sanitizes a folder-name field's input, saves it, and reflects
+	 * the sanitized value back into the UI when necessary.
 	 */
 	private async saveFolderName(
 		inputEl: HTMLInputElement,
