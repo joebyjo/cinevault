@@ -10,7 +10,12 @@ import { DetailContent } from "./DetailContent";
 export class DetailModal extends Modal {
 	private content: DetailContent | null = null;
 
-	constructor(app: App, private readonly repository: LibraryRepository, private readonly entryId: string) {
+	constructor(
+		app: App,
+		private readonly repository: LibraryRepository,
+		private readonly entryId: string,
+		private readonly getMaxRating: () => number
+	) {
 		super(app);
 	}
 
@@ -20,7 +25,7 @@ export class DetailModal extends Modal {
 		container.addClass("cinevault-detail-modal-body");
 		// Closing the modal is the entire "return to the Library" behavior
 		// here — no leaf is ever created or touched, unlike DetailView.
-		this.content = new DetailContent(this.app, this.repository, container, () => this.close());
+		this.content = new DetailContent(this.app, this.repository, container, () => this.close(), this.getMaxRating);
 		this.content.setEntryId(this.entryId);
 	}
 

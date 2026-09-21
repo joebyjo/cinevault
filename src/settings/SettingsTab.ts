@@ -1,6 +1,8 @@
 import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type CineVaultPlugin from "../../main";
 import { DEFAULT_SETTINGS } from "./settings";
+import { isValidMaxRating, MAX_MAX_RATING, MIN_MAX_RATING } from "../data/models";
+import { sanitizePathSegment } from "../data/vault-store";
 
 export class CineVaultSettingTab extends PluginSettingTab {
 	plugin: CineVaultPlugin;
@@ -60,15 +62,72 @@ export class CineVaultSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName("Organize into Movies / TV Shows subfolders")
 			.setDesc(
-				'When on, notes are split into "Movies" and "TV Shows" subfolders inside your library folder. ' +
-					"When off, everything is stored directly in the library folder."
+				'When on, notes are split into "Movies" and "TV Shows" (or your custom names below) subfolders ' +
+					"inside your library folder. When off, everything is stored directly in the library folder."
 			)
 			.addToggle((toggle) =>
 				toggle.setValue(this.plugin.settings.organizeSubfolders).onChange(async (value) => {
 					this.plugin.settings.organizeSubfolders = value;
 					await this.plugin.saveSettings();
+					this.display(); // redraw to show/hide the folder-name fields below
 				})
 			);
+
+		if (this.plugin.settings.organizeSubfolders) {
+			const folderNameDesc =
+				"Changing this only affects notes created from now on — existing notes stay exactly where they are " +
+				"and are still found correctly, since CineVault reads its whole library folder regardless of subfolder names.";
+
+			new Setting(containerEl)
+				.setName("Movies folder name")
+				.setDesc(folderNameDesc)
+				.addText((text) =>
+					text
+						.setPlaceholder(DEFAULT_SETTINGS.moviesFolderName)
+						.setValue(this.plugin.settings.moviesFolderName)
+						.onChange(async (value) => {
+							await this.saveFolderName(text.inputEl, value, "moviesFolderName");
+						})
+				);
+
+			new Setting(containerEl)
+				.setName("TV Shows folder name")
+				.setDesc(folderNameDesc)
+				.addText((text) =>
+					text
+						.setPlaceholder(DEFAULT_SETTINGS.tvShowsFolderName)
+						.setValue(this.plugin.settings.tvShowsFolderName)
+						.onChange(async (value) => {
+							await this.saveFolderName(text.inputEl, value, "tvShowsFolderName");
+						})
+				);
+		}
+
+		new Setting(containerEl)
+			.setName("Maximum rating")
+			.setDesc(
+				`The top of your rating scale — always in 0.5 steps from 0.5 up to this (between ${MIN_MAX_RATING} and ${MAX_MAX_RATING}). ` +
+					"Changing this only affects ratings you create or edit from now on: existing ratings keep the scale " +
+					"they were originally recorded under and are shown that way (e.g. \u2605 4.5/5 next to \u2605 8/10), never rescaled automatically."
+			)
+			.addText((text) => {
+				text.inputEl.type = "number";
+				text.inputEl.step = "0.5";
+				text.inputEl.min = String(MIN_MAX_RATING);
+				text.inputEl.max = String(MAX_MAX_RATING);
+				text.setValue(String(this.plugin.settings.maxRating)).onChange(async (value) => {
+					const parsed = Number(value);
+					if (!isValidMaxRating(parsed)) {
+						new Notice(
+							`Maximum rating must be a multiple of 0.5 between ${MIN_MAX_RATING} and ${MAX_MAX_RATING}.`
+						);
+						text.setValue(String(this.plugin.settings.maxRating));
+						return;
+					}
+					this.plugin.settings.maxRating = parsed;
+					await this.plugin.saveSettings();
+				});
+			});
 
 		new Setting(containerEl)
 			.setName("Detail view mode")
@@ -88,5 +147,34 @@ export class CineVaultSettingTab extends PluginSettingTab {
 			text: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
 			cls: "setting-item-description",
 		});
+	}
+
+	/**
+	 * Sanitizes a folder-name field's input (illegal characters stripped,
+	 * whitespace trimmed, empty falls back to the default for that slot),
+	 * saves it, and — if sanitizing changed what the user typed — reflects
+	 * that back into the field so the UI never silently disagrees with
+	 * what's actually stored. Also warns (without blocking) if both folder
+	 * names end up identical, since that's allowed but probably unintended.
+	 */
+	private async saveFolderName(
+		inputEl: HTMLInputElement,
+		rawValue: string,
+		key: "moviesFolderName" | "tvShowsFolderName"
+	): Promise<void> {
+		const fallback = DEFAULT_SETTINGS[key];
+		const sanitized = sanitizePathSegment(rawValue, fallback);
+
+		this.plugin.settings[key] = sanitized;
+		await this.plugin.saveSettings();
+
+		if (sanitized !== rawValue.trim()) {
+			inputEl.value = sanitized;
+			new Notice('Folder names can\'t contain \\ / : * ? " < > | — cleaned up automatically.');
+		}
+
+		if (this.plugin.settings.moviesFolderName === this.plugin.settings.tvShowsFolderName) {
+			new Notice("Movies and TV Shows folder names are the same — they'll share one folder.");
+		}
 	}
 }

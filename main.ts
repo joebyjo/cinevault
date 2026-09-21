@@ -25,7 +25,7 @@ export default class CineVaultPlugin extends Plugin {
 
 		const vaultStore = new VaultStore(this.app, () => this.settings);
 		const indexCache = new IndexCache();
-		this.repository = new LibraryRepository(vaultStore, indexCache);
+		this.repository = new LibraryRepository(vaultStore, indexCache, () => this.settings.maxRating);
 
 		this.addSettingTab(new CineVaultSettingTab(this.app, this));
 
@@ -40,7 +40,10 @@ export default class CineVaultPlugin extends Plugin {
 				)
 		);
 
-		this.registerView(VIEW_TYPE_DETAIL, (leaf) => new DetailView(leaf, this.repository));
+		this.registerView(
+			VIEW_TYPE_DETAIL,
+			(leaf) => new DetailView(leaf, this.repository, () => this.settings.maxRating)
+		);
 
 		// Defer the initial vault-wide scan until Obsidian's own layout has
 		// finished loading — see loadLibrary() below for why.
@@ -95,7 +98,7 @@ export default class CineVaultPlugin extends Plugin {
 			new Notice("Set a TMDB API key in CineVault settings first.");
 			return;
 		}
-		new AddMediaModal(this.app, this.tmdbService, this.repository).open();
+		new AddMediaModal(this.app, this.tmdbService, this.repository, () => this.settings.maxRating).open();
 	}
 
 	/**
@@ -136,7 +139,7 @@ export default class CineVaultPlugin extends Plugin {
 	 */
 	private openDetail(entryId: string): void {
 		if (this.settings.detailViewMode === "modal") {
-			new DetailModal(this.app, this.repository, entryId).open();
+			new DetailModal(this.app, this.repository, entryId, () => this.settings.maxRating).open();
 		} else {
 			this.activateDetailView(entryId);
 		}

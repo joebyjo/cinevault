@@ -13,6 +13,7 @@ export class EditWatchDetailsModal extends Modal {
 		app: App,
 		private readonly heading: string,
 		private readonly initial: WatchDetailsValues,
+		private readonly getMaxRating: () => number,
 		private readonly onSave: (values: WatchDetailsValues) => Promise<void>
 	) {
 		super(app);
@@ -22,7 +23,7 @@ export class EditWatchDetailsModal extends Modal {
 		const { contentEl } = this;
 		contentEl.createEl("h3", { text: this.heading });
 
-		const fields = renderWatchDetailsFields(contentEl, this.initial);
+		const fields = renderWatchDetailsFields(contentEl, this.initial, this.getMaxRating());
 
 		const actions = contentEl.createDiv({ cls: "cinevault-confirm-actions" });
 		const saveBtn = actions.createEl("button", { text: "Save", cls: "mod-cta" });

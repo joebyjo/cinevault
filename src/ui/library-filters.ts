@@ -53,7 +53,7 @@ export function sortEntries(entries: MediaEntry[], sort: SortOption): MediaEntry
 			sorted.sort((a, b) => compareNullableNumberDesc(a.year, b.year));
 			break;
 		case "rating":
-			sorted.sort((a, b) => compareNullableNumberDesc(a.rating, b.rating));
+			sorted.sort((a, b) => compareNullableNumberDesc(normalizedRating(a), normalizedRating(b)));
 			break;
 	}
 
@@ -68,6 +68,15 @@ export function getVisibleEntries(
 	sort: SortOption
 ): MediaEntry[] {
 	return sortEntries(filterEntries(entries, tab, query), sort);
+}
+
+/** A rating as a 0–1 fraction of its own recorded scale, purely for a fair
+ * comparison when sorting — entries rated under different maximums (e.g.
+ * one at /5, another at /10) are never converted or persisted, only
+ * ranked relative to each other at sort time. */
+function normalizedRating(entry: MediaEntry): number | null {
+	if (entry.rating === null || !entry.ratingScale) return null;
+	return entry.rating / entry.ratingScale;
 }
 
 // null/undefined values always sort to the end, regardless of direction.

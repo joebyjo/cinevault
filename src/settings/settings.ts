@@ -20,11 +20,28 @@ export interface CineVaultSettings {
 	 * and actions via DetailContent.
 	 */
 	detailViewMode: DetailViewMode;
+
+	/**
+	 * The top of the rating scale (always in 0.5 steps from 0.5 up to
+	 * this). Only affects ratings created/edited from now on — existing
+	 * entries keep whatever scale they were recorded under (MediaEntry.
+	 * ratingScale), never silently rescaled. See ARCHITECTURE.md.
+	 */
+	maxRating: number;
+
+	/** Subfolder name for movies, used when organizeSubfolders is true. */
+	moviesFolderName: string;
+
+	/** Subfolder name for TV shows, used when organizeSubfolders is true. */
+	tvShowsFolderName: string;
 }
 
 export const DEFAULT_SETTINGS: CineVaultSettings = {
 	tmdbApiKey: "",
 	libraryRootFolder: "Movies & TV",
 	organizeSubfolders: true,
-	detailViewMode: "modal",
+	detailViewMode: "tab",
+	maxRating: 5,
+	moviesFolderName: "Movies",
+	tvShowsFolderName: "TV Shows",
 };

@@ -18,6 +18,7 @@ export class AddRewatchModal extends Modal {
 		app: App,
 		private readonly heading: string,
 		private readonly initial: { date: string; rating: number | null },
+		private readonly getMaxRating: () => number,
 		private readonly onSave: (values: RewatchValues) => Promise<void>
 	) {
 		super(app);
@@ -34,6 +35,7 @@ export class AddRewatchModal extends Modal {
 		ratingRow.createSpan({ text: "Rating", cls: "cinevault-field-label" });
 		const ratingController = createRatingInput(ratingRow, {
 			initial: this.initial.rating,
+			max: this.getMaxRating(),
 			onChange: () => {
 				/* read on demand via getValue() */
 			},

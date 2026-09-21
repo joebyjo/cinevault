@@ -1,5 +1,5 @@
 import { TmdbClient } from "../api/tmdb-client";
-import type { MediaEntry } from "../data/models";
+import { DEFAULT_MAX_RATING, MediaEntry } from "../data/models";
 
 /** "2026-09-18" -> "Sep 18, 2026", parsed as local calendar values rather
  * than via `new Date(isoString)` (which treats a bare date as UTC and can
@@ -18,7 +18,7 @@ function metaLineFor(entry: MediaEntry): string {
 	if (entry.status !== "watched") return "Watchlist";
 
 	const parts: string[] = [];
-	if (entry.rating !== null) parts.push(`★ ${entry.rating.toFixed(1)}`);
+	if (entry.rating !== null) parts.push(`★ ${entry.rating.toFixed(1)}/${entry.ratingScale ?? DEFAULT_MAX_RATING}`);
 	parts.push(entry.watchedDate ? `Watched ${formatDisplayDate(entry.watchedDate)}` : "Watched");
 	return parts.join(" · ");
 }

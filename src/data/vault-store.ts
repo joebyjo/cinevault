@@ -1,11 +1,26 @@
 import { App, getFrontMatterInfo, TFile, TFolder } from "obsidian";
-import { isValidRating, MediaEntry, MediaType, WatchStatus } from "./models";
+import { DEFAULT_MAX_RATING, isValidRating, MediaEntry, MediaType, WatchStatus } from "./models";
 import type { CineVaultSettings } from "../settings/settings";
 
 const SCHEMA_VERSION = 1;
 
 /** Everything needed to write a brand-new note, before it has a filePath. */
 export type MediaEntryDraft = Omit<MediaEntry, "filePath">;
+
+const ILLEGAL_PATH_CHARS = /[\\/:*?"<>|]/g;
+
+/**
+ * Sanitizes a single path segment (a folder name, not a full path) —
+ * strips filesystem-illegal characters and trims whitespace, falling back
+ * to `fallback` if nothing usable is left. Used for the configurable
+ * Movies/TV Shows folder names. Deliberately separate from the private
+ * title-sanitizing logic below, which has different needs (no fallback,
+ * always paired with a year) and shouldn't be touched by this change.
+ */
+export function sanitizePathSegment(name: string, fallback: string): string {
+	const cleaned = name.replace(ILLEGAL_PATH_CHARS, "").trim();
+	return cleaned || fallback;
+}
 
 const REVIEW_START = "<!-- cinevault:review:start -->";
 const REVIEW_END = "<!-- cinevault:review:end -->";
@@ -38,9 +53,19 @@ export class VaultStore {
 	// ---- folder / path helpers -------------------------------------------
 
 	private folderForMediaType(mediaType: MediaType): string {
-		const { libraryRootFolder, organizeSubfolders } = this.getSettings();
+		const { libraryRootFolder, organizeSubfolders, moviesFolderName, tvShowsFolderName } = this.getSettings();
 		if (!organizeSubfolders) return libraryRootFolder;
-		return `${libraryRootFolder}/${mediaType === "movie" ? "Movies" : "TV Shows"}`;
+
+		// Sanitized defensively here too (not just at the settings-input
+		// level in SettingsTab) in case data.json ever holds something
+		// invalid — e.g. hand-edited, or from a future settings-format
+		// change. Existing notes are never moved by this; it only affects
+		// where the *next* new note of this type is created.
+		const configured = mediaType === "movie" ? moviesFolderName : tvShowsFolderName;
+		const fallback = mediaType === "movie" ? "Movies" : "TV Shows";
+		const folderName = sanitizePathSegment(configured, fallback);
+
+		return `${libraryRootFolder}/${folderName}`;
 	}
 
 	private async ensureFolder(path: string): Promise<void> {
@@ -226,6 +251,14 @@ function frontmatterToEntry(fm: Record<string, unknown>, review: string | null, 
 	}
 
 	const rawRating = typeof fm.rating === "number" ? fm.rating : null;
+	// Notes written before the maximum-rating setting existed have no
+	// rating_scale field — 5 was the only value that was ever possible
+	// then, so it's the correct (not a guess) historical default. This
+	// interpretation happens only here, at read time; it's never written
+	// back into the file just because we read it this way.
+	const ratingScaleForValidation =
+		typeof fm.rating_scale === "number" && fm.rating_scale > 0 ? fm.rating_scale : DEFAULT_MAX_RATING;
+	const validRating = rawRating !== null && isValidRating(rawRating, ratingScaleForValidation) ? rawRating : null;
 
 	return {
 		id: `${mediaType}-${tmdbId}`,
@@ -234,7 +267,8 @@ function frontmatterToEntry(fm: Record<string, unknown>, review: string | null, 
 		title,
 		year: typeof fm.year === "number" ? fm.year : null,
 		status: fm.status === "watched" ? "watched" : ("watchlist" as WatchStatus),
-		rating: rawRating !== null && isValidRating(rawRating) ? rawRating : null,
+		rating: validRating,
+		ratingScale: validRating !== null ? ratingScaleForValidation : null,
 		watchedDate: typeof fm.watched_date === "string" ? fm.watched_date : null,
 		watchCount: typeof fm.watch_count === "number" ? fm.watch_count : 0,
 		dateAdded: typeof fm.date_added === "string" ? fm.date_added : new Date().toISOString(),
@@ -260,6 +294,7 @@ function buildFrontmatterFields(entry: MediaEntryDraft): Array<[string, unknown]
 		["year", entry.year],
 		["status", entry.status],
 		["rating", entry.rating],
+		["rating_scale", entry.ratingScale],
 		["watched_date", entry.watchedDate],
 		["watch_count", entry.watchCount],
 		["date_added", entry.dateAdded],

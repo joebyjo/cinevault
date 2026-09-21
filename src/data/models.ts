@@ -25,6 +25,13 @@ export interface MediaEntry {
 
 	status: WatchStatus;
 	rating: number | null; // current/overall rating, see isValidRating()
+	/**
+	 * The maximum-rating setting in effect when `rating` was recorded
+	 * (e.g. 5, 10). Null exactly when rating is null. Never changed except
+	 * when the rating itself is re-recorded — see ARCHITECTURE.md's note
+	 * on preserving original rating scale.
+	 */
+	ratingScale: number | null;
 	watchedDate: string | null; // most recent (or only) watch date, ISO date
 	watchCount: number;
 	dateAdded: string; // ISO datetime
@@ -49,12 +56,26 @@ export interface MediaEntry {
 }
 
 export const RATING_MIN = 0.5;
-export const RATING_MAX = 5;
 export const RATING_STEP = 0.5;
+export const DEFAULT_MAX_RATING = 5;
+export const MIN_MAX_RATING = 1;
+export const MAX_MAX_RATING = 10;
 
-/** A valid rating is 0.5–5.0 in 0.5 increments. */
-export function isValidRating(value: number): boolean {
-	if (value < RATING_MIN || value > RATING_MAX) return false;
+/** A valid rating is 0.5–max in 0.5 increments. `max` defaults to
+ * DEFAULT_MAX_RATING for convenience, but callers validating a rating
+ * against the *currently configured* maximum, or against a specific
+ * entry's own recorded rating_scale, should always pass it explicitly. */
+export function isValidRating(value: number, max: number = DEFAULT_MAX_RATING): boolean {
+	if (value < RATING_MIN || value > max) return false;
+	const steps = value / RATING_STEP;
+	return Math.abs(steps - Math.round(steps)) < 1e-9;
+}
+
+/** Validates a candidate value for the "maximum rating" *setting* itself
+ * (not a rating) — must be a sane, star-widget-friendly, 0.5-aligned value. */
+export function isValidMaxRating(value: number): boolean {
+	if (!Number.isFinite(value)) return false;
+	if (value < MIN_MAX_RATING || value > MAX_MAX_RATING) return false;
 	const steps = value / RATING_STEP;
 	return Math.abs(steps - Math.round(steps)) < 1e-9;
 }

@@ -19,7 +19,8 @@ export interface WatchDetailsFieldsController {
  */
 export function renderWatchDetailsFields(
 	container: HTMLElement,
-	initial: WatchDetailsValues
+	initial: WatchDetailsValues,
+	maxRating: number
 ): WatchDetailsFieldsController {
 	let review = initial.review;
 	let watchedDate = initial.watchedDate;
@@ -28,6 +29,7 @@ export function renderWatchDetailsFields(
 	ratingRow.createSpan({ text: "Rating", cls: "cinevault-field-label" });
 	const ratingController = createRatingInput(ratingRow, {
 		initial: initial.rating,
+		max: maxRating,
 		onChange: () => {
 			/* value read on demand via getValues() */
 		},

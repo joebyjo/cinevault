@@ -15,7 +15,11 @@ export const VIEW_TYPE_DETAIL = "cinevault-detail-view";
 export class DetailView extends ItemView {
 	private content: DetailContent | null = null;
 
-	constructor(leaf: WorkspaceLeaf, private readonly repository: LibraryRepository) {
+	constructor(
+		leaf: WorkspaceLeaf,
+		private readonly repository: LibraryRepository,
+		private readonly getMaxRating: () => number
+	) {
 		super(leaf);
 	}
 
@@ -46,7 +50,7 @@ export class DetailView extends ItemView {
 	async onOpen(): Promise<void> {
 		const container = this.contentEl;
 		container.empty();
-		this.content = new DetailContent(this.app, this.repository, container, () => this.leaf.detach());
+		this.content = new DetailContent(this.app, this.repository, container, () => this.leaf.detach(), this.getMaxRating);
 	}
 
 	async onClose(): Promise<void> {

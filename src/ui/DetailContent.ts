@@ -1,7 +1,7 @@
 import { App, Component, MarkdownRenderer, Notice } from "obsidian";
 import { TmdbClient } from "../api/tmdb-client";
 import type { LibraryRepository } from "../data/library-repository";
-import type { MediaEntry } from "../data/models";
+import { DEFAULT_MAX_RATING, MediaEntry } from "../data/models";
 import { AddRewatchModal } from "./AddRewatchModal";
 import { ConfirmModal } from "./ConfirmModal";
 import { EditWatchDetailsModal } from "./EditWatchDetailsModal";
@@ -49,7 +49,8 @@ export class DetailContent {
 		private readonly app: App,
 		private readonly repository: LibraryRepository,
 		private readonly container: HTMLElement,
-		private readonly onAfterDelete: () => void
+		private readonly onAfterDelete: () => void,
+		private readonly getMaxRating: () => number
 	) {
 		this.markdownComponent.load();
 		this.unsubscribe = repository.onChange(() => this.render());
@@ -129,7 +130,10 @@ export class DetailContent {
 
 		if (entry.status === "watched") {
 			infoEl.createDiv({
-				text: entry.rating !== null ? `★ ${entry.rating.toFixed(1)}` : "Not rated",
+				text:
+					entry.rating !== null
+						? `★ ${entry.rating.toFixed(1)}/${entry.ratingScale ?? DEFAULT_MAX_RATING}`
+						: "Not rated",
 				cls: "cinevault-detail-rating",
 			});
 			if (entry.watchedDate) {
@@ -222,6 +226,7 @@ export class DetailContent {
 			this.app,
 			"Edit your rating & review",
 			{ rating: entry.rating, review: entry.review ?? "", watchedDate: entry.watchedDate ?? todayIso() },
+			this.getMaxRating,
 			async (values) => {
 				await this.repository.updateWatchedDetails(entry.id, values);
 				new Notice("Updated.");
@@ -234,6 +239,7 @@ export class DetailContent {
 			this.app,
 			`Mark "${entry.title}" as watched`,
 			{ rating: null, review: "", watchedDate: todayIso() },
+			this.getMaxRating,
 			async (values) => {
 				await this.repository.markAsWatched(entry.id, values);
 				new Notice(`Marked "${entry.title}" as watched.`);
@@ -246,6 +252,7 @@ export class DetailContent {
 			this.app,
 			`Add a rewatch of "${entry.title}"`,
 			{ rating: entry.rating, date: todayIso() },
+			this.getMaxRating,
 			async (values) => {
 				await this.repository.addRewatch(entry.id, values);
 				new Notice("Rewatch added.");

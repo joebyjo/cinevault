@@ -40,7 +40,8 @@ export class AddMediaModal extends Modal {
 	constructor(
 		app: App,
 		private readonly tmdbService: TmdbService,
-		private readonly repository: LibraryRepository
+		private readonly repository: LibraryRepository,
+		private readonly getMaxRating: () => number
 	) {
 		super(app);
 	}
@@ -281,7 +282,7 @@ export class AddMediaModal extends Modal {
 
 		contentEl.createEl("h3", { text: `Mark "${details.title}" as watched` });
 
-		this.watchFields = renderWatchDetailsFields(contentEl, this.pendingWatchValues);
+		this.watchFields = renderWatchDetailsFields(contentEl, this.pendingWatchValues, this.getMaxRating());
 
 		const actions = contentEl.createDiv({ cls: "cinevault-confirm-actions" });
 		const saveBtn = actions.createEl("button", { text: "Save", cls: "mod-cta" });

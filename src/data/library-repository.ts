@@ -40,7 +40,11 @@ export class LibraryRepository {
 	private readonly entriesById = new Map<string, MediaEntry>();
 	private readonly changeListeners = new Set<() => void>();
 
-	constructor(private readonly vaultStore: VaultStore, private readonly indexCache: IndexCache) {}
+	constructor(
+		private readonly vaultStore: VaultStore,
+		private readonly indexCache: IndexCache,
+		private readonly getMaxRating: () => number
+	) {}
 
 	/**
 	 * Registers a callback to run after any mutation (load, add, edit,
@@ -123,6 +127,9 @@ export class LibraryRepository {
 			throw new DuplicateEntryError(details.title);
 		}
 
+		const maxRating = this.getMaxRating();
+		const validRating = init.rating !== null && isValidRating(init.rating, maxRating) ? init.rating : null;
+
 		const draft: MediaEntryDraft = {
 			id: `${details.mediaType}-${details.tmdbId}`,
 			tmdbId: details.tmdbId,
@@ -130,7 +137,8 @@ export class LibraryRepository {
 			title: details.title,
 			year: details.year,
 			status: init.status,
-			rating: init.rating !== null && isValidRating(init.rating) ? init.rating : null,
+			rating: validRating,
+			ratingScale: validRating !== null ? maxRating : null,
 			watchedDate: init.watchedDate,
 			watchCount: init.watchCount,
 			dateAdded: new Date().toISOString(),
@@ -178,7 +186,9 @@ export class LibraryRepository {
 	): Promise<MediaEntry> {
 		const entry = this.requireEntry(id);
 		const file = this.requireFile(id);
-		const rating = values.rating !== null && isValidRating(values.rating) ? values.rating : null;
+		const maxRating = this.getMaxRating();
+		const rating = values.rating !== null && isValidRating(values.rating, maxRating) ? values.rating : null;
+		const ratingScale = rating !== null ? maxRating : null;
 		const watchCount = entry.watchCount > 0 ? entry.watchCount : 1;
 
 		await this.vaultStore.updateFrontmatter(file, (fm) => {
@@ -186,6 +196,7 @@ export class LibraryRepository {
 			fm.watched_date = values.watchedDate;
 			fm.watch_count = watchCount;
 			fm.rating = rating;
+			fm.rating_scale = ratingScale;
 		});
 		await this.vaultStore.updateReview(file, values.review);
 
@@ -195,6 +206,7 @@ export class LibraryRepository {
 			watchedDate: values.watchedDate,
 			watchCount,
 			rating,
+			ratingScale,
 			review: values.review || null,
 		});
 	}
@@ -205,16 +217,24 @@ export class LibraryRepository {
 	): Promise<MediaEntry> {
 		const entry = this.requireEntry(id);
 		const file = this.requireFile(id);
+		const maxRating = this.getMaxRating();
 		const nextRating =
 			updates.rating === undefined
 				? entry.rating
-				: updates.rating !== null && isValidRating(updates.rating)
+				: updates.rating !== null && isValidRating(updates.rating, maxRating)
 				? updates.rating
 				: null;
+		// Only re-stamped when the rating actually changes — leaving an
+		// untouched rating's original scale alone, per the "never silently
+		// rescale" rule.
+		const nextRatingScale = updates.rating === undefined ? entry.ratingScale : nextRating !== null ? maxRating : null;
 
 		if (updates.rating !== undefined || updates.watchedDate !== undefined) {
 			await this.vaultStore.updateFrontmatter(file, (fm) => {
-				if (updates.rating !== undefined) fm.rating = nextRating;
+				if (updates.rating !== undefined) {
+					fm.rating = nextRating;
+					fm.rating_scale = nextRatingScale;
+				}
 				if (updates.watchedDate !== undefined) fm.watched_date = updates.watchedDate;
 			});
 		}
@@ -226,6 +246,7 @@ export class LibraryRepository {
 		return this.applyAndStore({
 			...entry,
 			rating: nextRating,
+			ratingScale: nextRatingScale,
 			watchedDate: updates.watchedDate !== undefined ? updates.watchedDate : entry.watchedDate,
 			review: updates.review !== undefined ? updates.review || null : entry.review,
 		});
@@ -237,12 +258,15 @@ export class LibraryRepository {
 	): Promise<MediaEntry> {
 		const entry = this.requireEntry(id);
 		const file = this.requireFile(id);
+		const maxRating = this.getMaxRating();
 
 		const date = opts.date ?? todayIso();
-		const rating =
-			opts.rating !== undefined && opts.rating !== null && isValidRating(opts.rating)
-				? opts.rating
-				: entry.rating;
+		let rating = entry.rating;
+		let ratingScale = entry.ratingScale;
+		if (opts.rating !== undefined && opts.rating !== null && isValidRating(opts.rating, maxRating)) {
+			rating = opts.rating;
+			ratingScale = maxRating;
+		}
 		const nextWatchCount = entry.watchCount + 1;
 
 		await this.vaultStore.updateFrontmatter(file, (fm) => {
@@ -250,9 +274,10 @@ export class LibraryRepository {
 			fm.watched_date = date;
 			fm.watch_count = nextWatchCount;
 			fm.rating = rating;
+			fm.rating_scale = ratingScale;
 		});
 
-		const stars = rating !== null ? ` — ${rating.toFixed(1)}★` : "";
+		const stars = rating !== null ? ` — ★${rating.toFixed(1)}/${ratingScale}` : "";
 		const note = opts.note ? ` — ${opts.note}` : "";
 		await this.vaultStore.appendWatchLogLine(file, `- ${date}${stars}${note}`);
 
@@ -262,6 +287,7 @@ export class LibraryRepository {
 			watchedDate: date,
 			watchCount: nextWatchCount,
 			rating,
+			ratingScale,
 		});
 	}
 
