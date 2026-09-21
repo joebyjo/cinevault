@@ -9,6 +9,7 @@ import { AddMediaModal } from "./src/ui/AddMediaModal";
 import { LibraryView, VIEW_TYPE_LIBRARY } from "./src/ui/LibraryView";
 import { DetailView, VIEW_TYPE_DETAIL } from "./src/ui/DetailView";
 import { DetailModal } from "./src/ui/DetailModal";
+import { NotionImporter } from "./src/data/notion-importer";
 import type { LibraryTab } from "./src/ui/library-filters";
 
 export default class CineVaultPlugin extends Plugin {
@@ -77,6 +78,12 @@ export default class CineVaultPlugin extends Plugin {
 			id: "cinevault-add-media",
 			name: "CineVault: Add movie or TV show",
 			callback: () => this.openAddMediaModal(),
+		});
+
+		this.addCommand({
+			id: "cinevault-import-notion",
+			name: "CineVault: Import from Notion",
+			callback: () => void this.importFromNotion(),
 		});
 	}
 
@@ -184,4 +191,31 @@ export default class CineVaultPlugin extends Plugin {
 			new Notice("CineVault couldn't load your library. Check the developer console for details.");
 		}
 	}
-}
+
+	private async importFromNotion(): Promise<void> {
+			if (!this.settings.tmdbApiKey) {
+				new Notice("Set a TMDB API key in CineVault settings first.");
+				return;
+			}
+			if (!this.settings.notionApiToken || !this.settings.notionDatabaseId) {
+				new Notice("Set the Notion integration token and database ID in CineVault settings first.");
+				return;
+			}
+			try {
+				const importer = new NotionImporter(this.tmdbService, this.repository, () => this.settings.maxRating);
+				const report = await importer.run({
+					token: this.settings.notionApiToken,
+					databaseId: this.settings.notionDatabaseId,
+				});
+				new Notice(
+					`Notion import complete: ${report.total} total, ${report.imported.length} imported, ` +
+						`${report.alreadyExists.length} already existed, ${report.couldNotMatch.length} unmatched, ` +
+						`${report.failed.length} failed, ${report.manualReview.length} need manual review.`
+				);
+				console.log("CineVault: Notion import report", report);
+			} catch (err) {
+				console.error("CineVault: Notion import failed.", err);
+				new Notice("CineVault could not import the Notion database. Check the developer console for details.");
+			}
+		}
+	}

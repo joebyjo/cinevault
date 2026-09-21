@@ -33,6 +33,28 @@ export class CineVaultSettingTab extends PluginSettingTab {
 						this.plugin.settings.tmdbApiKey = value.trim();
 						await this.plugin.saveSettings();
 					});
+
+		new Setting(containerEl)
+					.setName("Notion integration token")
+					.setDesc("Optional secret used by the one-time Notion import command. It stays in this plugin's settings.")
+					.addText((text) => {
+						text.inputEl.type = "password";
+						text.inputEl.style.width = "24em";
+						text.setPlaceholder("Paste your Notion token").setValue(this.plugin.settings.notionApiToken).onChange(async (value) => {
+							this.plugin.settings.notionApiToken = value.trim();
+							await this.plugin.saveSettings();
+						});
+					});
+
+		new Setting(containerEl)
+					.setName("Notion database ID")
+					.setDesc("The ID of the Notion database containing your movie and TV entries.")
+					.addText((text) =>
+						text.setPlaceholder("Notion database ID").setValue(this.plugin.settings.notionDatabaseId).onChange(async (value) => {
+							this.plugin.settings.notionDatabaseId = value.trim();
+							await this.plugin.saveSettings();
+						})
+					);
 			})
 			.addButton((button) => {
 				button.setButtonText("Test connection").onClick(async () => {
