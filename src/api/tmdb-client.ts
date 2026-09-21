@@ -1,5 +1,5 @@
 import { requestUrl } from "obsidian";
-import type { TMDBRawMovieDetails, TMDBRawTVDetails, TMDBSearchResponse } from "./tmdb-types";
+import type { TMDBFindResponse, TMDBRawMovieDetails, TMDBRawTVDetails, TMDBSearchResponse } from "./tmdb-types";
 
 const TMDB_API_BASE = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
@@ -124,6 +124,12 @@ export class TmdbClient {
 
 	getTvDetails(tmdbId: number): Promise<TMDBRawTVDetails> {
 		return this.request<TMDBRawTVDetails>(`/tv/${tmdbId}`);
+	}
+
+	findByExternalId(externalId: string, source: "imdb_id"): Promise<TMDBFindResponse> {
+		return this.request<TMDBFindResponse>(`/find/${encodeURIComponent(externalId)}`, {
+			external_source: source,
+		});
 	}
 
 	verifyApiKey(): Promise<void> {

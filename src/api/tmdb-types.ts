@@ -37,6 +37,11 @@ export interface TMDBSearchResponse {
 	total_results: number;
 }
 
+export interface TMDBFindResponse {
+	movie_results: TMDBRawSearchItem[];
+	tv_results: TMDBRawSearchItem[];
+}
+
 export interface TMDBGenre {
 	id: number;
 	name: string;

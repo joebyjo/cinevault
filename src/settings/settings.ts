@@ -34,6 +34,12 @@ export interface CineVaultSettings {
 
 	/** Subfolder name for TV shows, used when organizeSubfolders is true. */
 	tvShowsFolderName: string;
+
+	/** Optional Notion integration token used only by the one-time importer. */
+	notionApiToken: string;
+
+	/** Optional Notion database ID used only by the one-time importer. */
+	notionDatabaseId: string;
 }
 
 export const DEFAULT_SETTINGS: CineVaultSettings = {
@@ -44,4 +50,6 @@ export const DEFAULT_SETTINGS: CineVaultSettings = {
 	maxRating: 5,
 	moviesFolderName: "Movies",
 	tvShowsFolderName: "TV Shows",
+	notionApiToken: "",
+	notionDatabaseId: "",
 };
