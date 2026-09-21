@@ -26,6 +26,7 @@ export class AddMediaModal extends Modal {
 	private searching = false;
 	private searchError: string | null = null;
 	private resultsEl: HTMLElement | null = null;
+	private selectedResultIndex = 0;
 
 	// confirm/rate screen state
 	private details: TMDBDetails | null = null;
@@ -67,6 +68,41 @@ export class AddMediaModal extends Modal {
 		else this.renderRateScreen();
 	}
 
+	private moveSelection(direction: 1 | -1): void {
+		if (this.results.length === 0) return;
+
+		this.selectedResultIndex =
+			(this.selectedResultIndex + direction + this.results.length) %
+			this.results.length;
+
+		this.updateSelectedResult();
+	}
+
+	private selectHighlightedResult(): void {
+		const result = this.results[this.selectedResultIndex];
+		if (!result) return;
+
+		this.selectResult(result);
+	}
+
+	private updateSelectedResult(): void {
+		const container = this.resultsEl;
+		if (!container) return;
+
+		const rows = Array.from(
+			container.querySelectorAll<HTMLElement>(".cinevault-result-row")
+		);
+
+		rows.forEach((row, index) => {
+			row.toggleClass("is-selected", index === this.selectedResultIndex);
+		});
+
+		const selectedRow = rows[this.selectedResultIndex];
+		selectedRow?.scrollIntoView({
+			block: "nearest",
+		});
+	}
+
 	// ==== search screen =====================================================
 
 	private renderSearchScreen(): void {
@@ -85,6 +121,19 @@ export class AddMediaModal extends Modal {
 
 		this.resultsEl = contentEl.createDiv({ cls: "cinevault-search-results" });
 		this.renderResults();
+
+		input.addEventListener("keydown", (event) => {
+			if (event.key === "ArrowDown") {
+				event.preventDefault();
+				this.moveSelection(1);
+			} else if (event.key === "ArrowUp") {
+				event.preventDefault();
+				this.moveSelection(-1);
+			} else if (event.key === "Enter") {
+				event.preventDefault();
+				this.selectHighlightedResult();
+			}
+		});
 
 		// Defer focus one tick so the modal's own open animation doesn't steal it.
 		window.setTimeout(() => input.focus(), 0);
@@ -112,10 +161,11 @@ export class AddMediaModal extends Modal {
 			return;
 		}
 
-		for (const result of this.results) {
+		for (const [index, result] of this.results.entries()) {
 			const alreadyAdded = this.repository.isInLibrary(result.mediaType, result.tmdbId);
 			const row = container.createDiv({ cls: "cinevault-result-row" });
 			if (alreadyAdded) row.addClass("is-added");
+			if (index === this.selectedResultIndex) row.addClass("is-selected");
 
 			const posterEl = row.createDiv({ cls: "cinevault-result-poster" });
 			const posterUrl = TmdbClient.imageUrl(result.posterPath, "w92");
@@ -138,7 +188,10 @@ export class AddMediaModal extends Modal {
 				infoEl.createDiv({ text: "Already in your library", cls: "cinevault-result-added-badge" });
 			}
 
-			row.addEventListener("click", () => this.selectResult(result));
+			row.addEventListener("click", () => {
+				this.selectedResultIndex = index;
+				this.selectResult(result);
+			});
 		}
 	}
 
@@ -147,12 +200,14 @@ export class AddMediaModal extends Modal {
 			this.results = [];
 			this.searching = false;
 			this.searchError = null;
+			this.selectedResultIndex = 0;
 			this.renderResults();
 			return;
 		}
 
 		this.searching = true;
 		this.searchError = null;
+		this.selectedResultIndex = 0;
 		this.renderResults();
 
 		// TmdbService.search debounces internally and never settles a call
@@ -161,10 +216,12 @@ export class AddMediaModal extends Modal {
 		try {
 			this.results = await this.tmdbService.search(query);
 			this.searching = false;
+			this.selectedResultIndex = 0;
 			this.renderResults();
 		} catch (err) {
 			this.searching = false;
 			this.searchError = friendlyTmdbErrorMessage(err);
+			this.selectedResultIndex = 0;
 			this.renderResults();
 		}
 	}
