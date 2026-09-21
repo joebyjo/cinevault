@@ -32,6 +32,7 @@ type NotionProperty = {
     select?: { name?: string } | null;
     url?: string | null;
     date?: { start?: string | null } | null;
+    created_time?:  string | null;
     number?: number | null;
 };
 
@@ -81,7 +82,7 @@ export class NotionImporter {
             manualReview: [],
         };
 
-        for (const page of pages) {
+        for (const page of pages.reverse()) {
             const legacy = readLegacyPage(page);
             const label = legacy.title || page.id;
             try {
@@ -189,8 +190,9 @@ function readLegacyPage(page: NotionPage): LegacyPage {
     };
     const date = (names: string[]): string | null => {
         for (const name of names) {
-            const start = p[name]?.date?.start;
-            if (start) return start.slice(0, 10);
+            const prop = p[name];
+            if (prop?.date?.start) return prop.date.start.slice(0, 10);
+            if (prop?.created_time) return prop.created_time.slice(0, 10);
         }
         return null;
     };
@@ -200,7 +202,7 @@ function readLegacyPage(page: NotionPage): LegacyPage {
     const parsedStars = rawRating ? rawRating.match(/⭐/g)?.length : null;
     const numericRating = rawRating ? Number(rawRating) : NaN;
     const link = value(["IMDb ID", "IMDb", "Link", "URL"]) ?? "";
-    const watchedDate = date(["Watched Date", "Watch Date", "Date Watched", "Created Time"]);
+    const watchedDate = date(["Watched Date", "Watch Date", "Date Watched", "Created time"]);
     const relevantDate = date(["Publishing/Release Date", "Release Date"]);
     return {
         title: value(["Name", "Title", "title"]) ?? "",
