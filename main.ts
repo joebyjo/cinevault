@@ -105,7 +105,7 @@ export default class CineVaultPlugin extends Plugin {
 			new Notice("Set a TMDB API key in CineVault settings first.");
 			return;
 		}
-		new AddMediaModal(this.app, this.tmdbService, this.repository, () => this.settings.maxRating).open();
+		new AddMediaModal(this.app, this.tmdbService, this.repository, () => this.settings.maxRating, (entryId) => this.openDetail(entryId)).open();
 	}
 
 	/**

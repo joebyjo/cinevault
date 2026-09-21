@@ -84,6 +84,10 @@ export class LibraryRepository {
 		return this.entriesById.get(id) ?? null;
 	}
 
+	getByMedia(mediaType: MediaType, tmdbId: number): MediaEntry | null {
+		return this.getAll().find((entry) => entry.mediaType === mediaType && entry.tmdbId === tmdbId) ?? null;
+	}
+
 	isInLibrary(mediaType: MediaType, tmdbId: number): boolean {
 		return this.indexCache.has(mediaType, tmdbId);
 	}

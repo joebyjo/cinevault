@@ -42,7 +42,8 @@ export class AddMediaModal extends Modal {
 		app: App,
 		private readonly tmdbService: TmdbService,
 		private readonly repository: LibraryRepository,
-		private readonly getMaxRating: () => number
+		private readonly getMaxRating: () => number,
+		private readonly onOpenDetail: (entryId: string) => void
 	) {
 		super(app);
 	}
@@ -229,6 +230,13 @@ export class AddMediaModal extends Modal {
 	// ==== confirm screen =====================================================
 
 	private async selectResult(result: TMDBSearchResult): Promise<void> {
+		const existingEntry = this.repository.getByMedia(result.mediaType, result.tmdbId);
+		if (existingEntry) {
+			this.close();
+			this.onOpenDetail(existingEntry.id);
+			return;
+		}
+
 		this.details = null;
 		this.loadingDetails = true;
 		this.screen = "confirm";
