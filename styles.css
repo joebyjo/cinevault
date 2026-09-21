@@ -457,3 +457,14 @@
 	padding: 0 1.5em;
 	margin-top: 1.75em;
 }
+
+/* ---- Detail Modal (alternative to the Detail tab) ---- */
+
+.cinevault-detail-modal {
+	width: min(720px, 92vw);
+}
+
+.cinevault-detail-modal-body {
+	max-height: 80vh;
+	overflow-y: auto;
+}

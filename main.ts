@@ -8,6 +8,7 @@ import { LibraryRepository } from "./src/data/library-repository";
 import { AddMediaModal } from "./src/ui/AddMediaModal";
 import { LibraryView, VIEW_TYPE_LIBRARY } from "./src/ui/LibraryView";
 import { DetailView, VIEW_TYPE_DETAIL } from "./src/ui/DetailView";
+import { DetailModal } from "./src/ui/DetailModal";
 import type { LibraryTab } from "./src/ui/library-filters";
 
 export default class CineVaultPlugin extends Plugin {
@@ -35,7 +36,7 @@ export default class CineVaultPlugin extends Plugin {
 					leaf,
 					this.repository,
 					() => this.openAddMediaModal(),
-					(entryId) => this.activateDetailView(entryId)
+					(entryId) => this.openDetail(entryId)
 				)
 		);
 
@@ -125,6 +126,20 @@ export default class CineVaultPlugin extends Plugin {
 		}
 
 		workspace.revealLeaf(leaf);
+	}
+
+	/**
+	 * The one place that decides how a detail view opens, per the
+	 * "Detail view mode" setting. LibraryView (and anything else that
+	 * wants to show a title's details) only ever calls this — it has no
+	 * idea whether a tab or a modal results.
+	 */
+	private openDetail(entryId: string): void {
+		if (this.settings.detailViewMode === "modal") {
+			new DetailModal(this.app, this.repository, entryId).open();
+		} else {
+			this.activateDetailView(entryId);
+		}
 	}
 
 	/**

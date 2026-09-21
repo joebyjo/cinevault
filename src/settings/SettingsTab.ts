@@ -70,6 +70,20 @@ export class CineVaultSettingTab extends PluginSettingTab {
 				})
 			);
 
+		new Setting(containerEl)
+			.setName("Detail view mode")
+			.setDesc("How clicking a poster opens its details.")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOption("tab", "Workspace tab")
+					.addOption("modal", "Modal")
+					.setValue(this.plugin.settings.detailViewMode)
+					.onChange(async (value) => {
+						this.plugin.settings.detailViewMode = value === "modal" ? "modal" : "tab";
+						await this.plugin.saveSettings();
+					})
+			);
+
 		containerEl.createEl("p", {
 			text: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
 			cls: "setting-item-description",
