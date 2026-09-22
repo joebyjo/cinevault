@@ -1,4 +1,4 @@
-import { Notice, Plugin, WorkspaceLeaf } from "obsidian";
+import { MarkdownView, Notice, Plugin, WorkspaceLeaf } from "obsidian";
 import { CineVaultSettings, DEFAULT_SETTINGS } from "./src/settings/settings";
 import { CineVaultSettingTab } from "./src/settings/SettingsTab";
 import { TmdbService } from "./src/api/tmdb-service";
@@ -30,6 +30,17 @@ export default class CineVaultPlugin extends Plugin {
 
 		this.addSettingTab(new CineVaultSettingTab(this.app, this));
 
+		this.registerEvent(
+			this.app.workspace.on("active-leaf-change", (leaf) => {
+				this.openCineVaultNoteInReadingView(leaf);
+			})
+		);
+		this.registerEvent(
+			this.app.workspace.on("file-open", () => {
+				this.openCineVaultNoteInReadingView(this.app.workspace.activeLeaf);
+			})
+		);
+
 		this.registerView(
 			VIEW_TYPE_LIBRARY,
 			(leaf) =>
@@ -50,6 +61,7 @@ export default class CineVaultPlugin extends Plugin {
 		// finished loading — see loadLibrary() below for why.
 		this.app.workspace.onLayoutReady(() => {
 			this.loadLibrary();
+			this.openCineVaultNoteInReadingView(this.app.workspace.activeLeaf);
 		});
 
 		this.addRibbonIcon("clapperboard", "Open CineVault library", () => {
@@ -98,6 +110,22 @@ export default class CineVaultPlugin extends Plugin {
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
+	}
+
+	private openCineVaultNoteInReadingView(leaf: WorkspaceLeaf | null): void {
+		if (!leaf || !(leaf.view instanceof MarkdownView)) return;
+
+		const file = leaf.view.file;
+		const libraryRootFolder = this.settings.libraryRootFolder.trim().replace(/^\/+|\/+$/g, "");
+		if (!file || file.extension !== "md" || !libraryRootFolder) return;
+		if (!file.path.startsWith(`${libraryRootFolder}/`)) return;
+		if (leaf.view.getMode() !== "preview") {
+			const viewState = leaf.getViewState();
+			void leaf.setViewState({
+				...viewState,
+				state: { ...viewState.state, mode: "preview" },
+			});
+		}
 	}
 
 	private openAddMediaModal(): void {
