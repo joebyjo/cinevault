@@ -9,6 +9,7 @@ const NOTION_API_BASE = "https://api.notion.com/v1";
 export interface NotionImportOptions {
     token: string;
     databaseId: string;
+    onProgress?: (current: number, total: number, label: string) => void;
 }
 
 export interface NotionImportReport {
@@ -82,9 +83,12 @@ export class NotionImporter {
             manualReview: [],
         };
 
-        for (const page of pages.reverse()) {
+        const orderedPages = pages.reverse();
+        for (let index = 0; index < orderedPages.length; index++) {
+            const page = orderedPages[index];
             const legacy = readLegacyPage(page);
             const label = legacy.title || page.id;
+            options.onProgress?.(index + 1, orderedPages.length, label);
             try {
                 const candidate = await this.match(legacy);
                 if (!candidate) {
@@ -139,10 +143,10 @@ export class NotionImporter {
         return status === "watched"
             ? this.repository.addAsWatched(details, {
                 rating,
-                review: null,
+                review: page.review,
                 watchedDate: page.watchedDate ?? undefined,
             })
-            : this.repository.addToWatchlist(details);
+            : this.repository.addToWatchlist(details, { review: page.review });
     }
 }
 

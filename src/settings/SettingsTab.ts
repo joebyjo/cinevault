@@ -3,6 +3,7 @@ import type CineVaultPlugin from "../../main";
 import { DEFAULT_SETTINGS } from "./settings";
 import { isValidMaxRating, MAX_MAX_RATING, MIN_MAX_RATING } from "../data/models";
 import { sanitizePathSegment } from "../data/vault-store";
+import { ConfirmModal } from "../ui/ConfirmModal";
 
 export class CineVaultSettingTab extends PluginSettingTab {
 	plugin: CineVaultPlugin;
@@ -57,9 +58,27 @@ export class CineVaultSettingTab extends PluginSettingTab {
 			});
 
 		new Setting(containerEl)
+			.setName("Import from Notion")
+			.setDesc("Import entries from the configured Notion database. Existing library entries are left unchanged.")
+			.addButton((button) => button.setButtonText("Import").onClick(() => void this.plugin.importFromNotion()));
+
+		new Setting(containerEl)
+			.setName("Migrate full library")
+			.setDesc("Update all CineVault notes to the current format without removing custom frontmatter or marked note content.")
+			.addButton((button) => button.setButtonText("Migrate…").setWarning().onClick(() => {
+				new ConfirmModal(
+					this.app,
+					"Migrate full library?",
+					"This updates every recognizable CineVault note. Unknown frontmatter, reviews, and watch logs are preserved.",
+					"Migrate library",
+					() => this.plugin.migrateLibrary()
+				).open();
+			}));
+
+		new Setting(containerEl)
 			.setName("Notion integration token")
 			.setDesc(
-				"Optional secret used by the one-time Notion import command. It stays in this plugin's settings."
+				"Optional secret used by the Notion import button. It stays in this plugin's settings."
 			)
 			.addText((text) => {
 				text.inputEl.type = "password";

@@ -10,12 +10,14 @@ import { LibraryView, VIEW_TYPE_LIBRARY } from "./src/ui/LibraryView";
 import { DetailView, VIEW_TYPE_DETAIL } from "./src/ui/DetailView";
 import { DetailModal } from "./src/ui/DetailModal";
 import { NotionImporter } from "./src/data/notion-importer";
+import { ConfirmModal } from "./src/ui/ConfirmModal";
 import type { LibraryTab } from "./src/ui/library-filters";
 
 export default class CineVaultPlugin extends Plugin {
 	settings!: CineVaultSettings;
 	tmdbService!: TmdbService;
 	repository!: LibraryRepository;
+	vaultStore!: VaultStore;
 
 	async onload(): Promise<void> {
 		console.log("CineVault: loading");
@@ -25,6 +27,7 @@ export default class CineVaultPlugin extends Plugin {
 		this.tmdbService = new TmdbService(() => this.settings.tmdbApiKey);
 
 		const vaultStore = new VaultStore(this.app, () => this.settings);
+		this.vaultStore = vaultStore;
 		const indexCache = new IndexCache();
 		this.repository = new LibraryRepository(vaultStore, indexCache, () => this.settings.maxRating);
 
@@ -92,11 +95,6 @@ export default class CineVaultPlugin extends Plugin {
 			callback: () => this.openAddMediaModal(),
 		});
 
-		this.addCommand({
-			id: "cinevault-import-notion",
-			name: "CineVault: Import from Notion",
-			callback: () => void this.importFromNotion(),
-		});
 	}
 
 	onunload(): void {
@@ -220,30 +218,47 @@ export default class CineVaultPlugin extends Plugin {
 		}
 	}
 
-	private async importFromNotion(): Promise<void> {
-			if (!this.settings.tmdbApiKey) {
-				new Notice("Set a TMDB API key in CineVault settings first.");
-				return;
-			}
-			if (!this.settings.notionApiToken || !this.settings.notionDatabaseId) {
-				new Notice("Set the Notion integration token and database ID in CineVault settings first.");
-				return;
-			}
-			try {
-				const importer = new NotionImporter(this.tmdbService, this.repository, () => this.settings.maxRating);
-				const report = await importer.run({
-					token: this.settings.notionApiToken,
-					databaseId: this.settings.notionDatabaseId,
-				});
-				new Notice(
-					`Notion import complete: ${report.total} total, ${report.imported.length} imported, ` +
-						`${report.alreadyExists.length} already existed, ${report.couldNotMatch.length} unmatched, ` +
-						`${report.failed.length} failed, ${report.manualReview.length} need manual review.`
-				);
-				console.log("CineVault: Notion import report", report);
-			} catch (err) {
-				console.error("CineVault: Notion import failed.", err);
-				new Notice("CineVault could not import the Notion database. Check the developer console for details.");
-			}
+	async importFromNotion(): Promise<void> {
+		if (!this.settings.tmdbApiKey) {
+			new Notice("Set a TMDB API key in CineVault settings first.");
+			return;
+		}
+		if (!this.settings.notionApiToken || !this.settings.notionDatabaseId) {
+			new Notice("Set the Notion integration token and database ID in CineVault settings first.");
+			return;
+		}
+		try {
+			const importer = new NotionImporter(this.tmdbService, this.repository, () => this.settings.maxRating);
+			const report = await importer.run({
+				token: this.settings.notionApiToken,
+				databaseId: this.settings.notionDatabaseId,
+				onProgress: (current, total) => new Notice(`Importing Notion entries… ${current}/${total}`),
+			});
+			new Notice(
+				`Notion import complete: ${report.total} total, ${report.imported.length} imported, ` +
+					`${report.alreadyExists.length} already existed, ${report.couldNotMatch.length} unmatched, ` +
+					`${report.failed.length} failed, ${report.manualReview.length} need manual review.`
+			);
+			console.log("CineVault: Notion import report", report);
+		} catch (err) {
+			console.error("CineVault: Notion import failed.", err);
+			new Notice("CineVault could not import the Notion database. Check the developer console for details.");
 		}
 	}
+
+	async migrateLibrary(): Promise<void> {
+		try {
+			const report = await this.vaultStore.migrateLibrary((current, total) => {
+				new Notice(`Migrating library notes… ${current}/${total}`);
+			});
+			await this.repository.loadAll();
+			new Notice(
+				`Library migration complete: ${report.updated} updated, ${report.unchanged} unchanged, ` +
+				`${report.skipped} skipped, ${report.failed.length} failed.`
+			);
+		} catch (err) {
+			console.error("CineVault: library migration failed.", err);
+			new Notice("CineVault could not migrate the library. Check the developer console for details.");
+		}
+	}
+}

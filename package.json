@@ -1,6 +1,6 @@
 {
   "name": "cinevault",
-  "version": "0.1.0",
+  "version": "0.12.0",
   "description": "Track movies and TV shows locally in your Obsidian vault, with TMDB-powered search and metadata.",
   "main": "main.js",
   "scripts": {

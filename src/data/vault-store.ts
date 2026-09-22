@@ -1,5 +1,5 @@
 import { App, getFrontMatterInfo, TFile, TFolder } from "obsidian";
-import { DEFAULT_MAX_RATING, isValidRating, MediaEntry, MediaType, WatchStatus } from "./models";
+import { DEFAULT_MAX_RATING, isValidRating, LibraryMigrationReport, MediaEntry, MediaType, WatchStatus } from "./models";
 import type { CineVaultSettings } from "../settings/settings";
 
 const SCHEMA_VERSION = 1;
@@ -162,6 +162,7 @@ export class VaultStore {
 				} else {
 					skipped++;
 				}
+
 			} catch (err) {
 				skipped++;
 				console.error(`CineVault: could not read "${file.path}" as a library note.`, err);
@@ -169,6 +170,41 @@ export class VaultStore {
 		}
 
 		return { entries, skipped };
+	}
+
+	async migrateLibrary(onProgress?: (current: number, total: number, path: string) => void): Promise<LibraryMigrationReport> {
+		const { libraryRootFolder } = this.getSettings();
+		const files = this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(`${libraryRootFolder}/`));
+		const report: LibraryMigrationReport = { total: files.length, updated: 0, unchanged: 0, skipped: 0, failed: [] };
+		for (let i = 0; i < files.length; i++) {
+			const file = files[i];
+			onProgress?.(i + 1, files.length, file.path);
+			try {
+				const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
+				if (!fm || !isRecognizableFrontmatter(fm)) { report.skipped++; continue; }
+				const changes = canonicalFrontmatterChanges(fm);
+				const normalizedFrontmatter = { ...fm, ...changes };
+				const content = await this.app.vault.cachedRead(file);
+				const body = content.slice(getFrontMatterInfo(content).contentStart);
+				const entry = frontmatterToEntry(
+					normalizedFrontmatter,
+					extractMarkedSection(body, REVIEW_START, REVIEW_END),
+					file.path
+				);
+				if (!entry) { report.skipped++; continue; }
+				const migratedContent = serializeNoteContent(
+					entry,
+					extractMarkedSection(body, WATCHLOG_START, WATCHLOG_END)
+				);
+				if (migratedContent === content) { report.unchanged++; continue; }
+				await this.app.vault.process(file, () => migratedContent);
+				report.updated++;
+			} catch (err) {
+				report.failed.push(file.path);
+				console.error(`CineVault: failed to migrate "${file.path}".`, err);
+			}
+		}
+		return report;
 	}
 
 	// ---- update -----------------------------------------------------------
@@ -260,6 +296,12 @@ function frontmatterToEntry(fm: Record<string, unknown>, review: string | null, 
 		typeof fm.rating_scale === "number" && fm.rating_scale > 0 ? fm.rating_scale : DEFAULT_MAX_RATING;
 	const validRating = rawRating !== null && isValidRating(rawRating, ratingScaleForValidation) ? rawRating : null;
 
+	const knownKeys = new Set([
+		"tmdb_id", "media_type", "title", "year", "status", "rating", "rating_scale", "watched_date",
+		"watch_count", "date_added", "poster_path", "backdrop_path", "genres", "overview", "runtime",
+		"number_of_seasons", "number_of_episodes", "director", "creators", "schema_version",
+	]);
+	const extraFrontmatter = Object.fromEntries(Object.entries(fm).filter(([key]) => !knownKeys.has(key)));
 	return {
 		id: `${mediaType}-${tmdbId}`,
 		tmdbId,
@@ -283,7 +325,67 @@ function frontmatterToEntry(fm: Record<string, unknown>, review: string | null, 
 		director: typeof fm.director === "string" ? fm.director : undefined,
 		creators: Array.isArray(fm.creators) ? fm.creators.filter((c): c is string => typeof c === "string") : undefined,
 		filePath,
+		extraFrontmatter,
 	};
+}
+
+function isRecognizableFrontmatter(fm: Record<string, unknown>): boolean {
+	const tmdbId = fm.tmdb_id ?? fm.tmdbId ?? fm.TMDB_ID ?? fm.tmdb;
+	const rawMediaType = fm.media_type ?? fm.mediaType ?? fm.type;
+	const title = fm.title ?? fm.name;
+	if (typeof tmdbId !== "number" || !Number.isFinite(tmdbId) || typeof rawMediaType !== "string" || typeof title !== "string") {
+		return false;
+	}
+	const mediaType = rawMediaType.trim().toLowerCase();
+	return (mediaType === "movie" || mediaType === "tv" || mediaType === "series") && title.trim().length > 0;
+}
+
+function canonicalFrontmatterChanges(fm: Record<string, unknown>): Record<string, unknown> {
+	const aliases: Record<string, string[]> = {
+		tmdb_id: ["tmdb_id", "tmdbId", "TMDB_ID", "tmdb"],
+		media_type: ["media_type", "mediaType", "type"],
+		title: ["title", "name"],
+		year: ["year", "release_year", "releaseYear"],
+		status: ["status", "watch_status", "watchStatus"],
+		rating: ["rating", "score"],
+		rating_scale: ["rating_scale", "ratingScale"],
+		watched_date: ["watched_date", "watchedDate", "watch_date"],
+		watch_count: ["watch_count", "watchCount"],
+		date_added: ["date_added", "dateAdded"],
+		poster_path: ["poster_path", "posterPath"],
+		backdrop_path: ["backdrop_path", "backdropPath"],
+		number_of_seasons: ["number_of_seasons", "numberOfSeasons"],
+		number_of_episodes: ["number_of_episodes", "numberOfEpisodes"],
+	};
+	const changes: Record<string, unknown> = {};
+	for (const [canonical, names] of Object.entries(aliases)) {
+		if (fm[canonical] !== undefined) {
+			// Canonical keys can still contain legacy casing/spelling. Normalize
+			// only the values that affect note recognition; all other values,
+			// including unknown frontmatter, remain untouched.
+			if (canonical === "media_type" && typeof fm[canonical] === "string") {
+				const value = fm[canonical].toLowerCase();
+				const normalized = value === "tv" || value === "series" ? "tv" : value === "movie" ? "movie" : null;
+				if (normalized && normalized !== fm[canonical]) changes[canonical] = normalized;
+			} else if (canonical === "status" && typeof fm[canonical] === "string") {
+				const value = fm[canonical].toLowerCase();
+				const normalized = value.includes("watch") && !value.includes("list") ? "watched" : value === "watchlist" ? "watchlist" : null;
+				if (normalized && normalized !== fm[canonical]) changes[canonical] = normalized;
+			}
+			continue;
+		}
+		const source = names.find((name) => fm[name] !== undefined);
+		if (source) {
+			const value = fm[source];
+			changes[canonical] = canonical === "media_type" && typeof value === "string"
+				? value.toLowerCase() === "tv" || value.toLowerCase() === "series" ? "tv" : "movie"
+				: canonical === "status" && typeof value === "string"
+				? value.toLowerCase().includes("watch") && !value.toLowerCase().includes("list") ? "watched" : "watchlist"
+				: value;
+		}
+	}
+	if (fm.schema_version !== SCHEMA_VERSION) changes.schema_version = SCHEMA_VERSION;
+	return changes;
 }
 
 function buildFrontmatterFields(entry: MediaEntryDraft): Array<[string, unknown]> {
@@ -337,13 +439,17 @@ function serializeFrontmatter(fields: Array<[string, unknown]>): string {
 	return `---\n${lines.join("\n")}\n---\n`;
 }
 
-function serializeNoteContent(entry: MediaEntryDraft): string {
-	const frontmatter = serializeFrontmatter(buildFrontmatterFields(entry));
+function serializeNoteContent(entry: MediaEntryDraft, watchLog: string | null = null): string {
+	const known = new Set(buildFrontmatterFields(entry).map(([key]) => key));
+	const extras = Object.entries(entry.extraFrontmatter ?? {}).filter(([key]) => !known.has(key));
+	const frontmatter = serializeFrontmatter([...extras, ...buildFrontmatterFields(entry)]);
 
-	const reviewBlock = ["## Review", REVIEW_START, entry.review ?? "", REVIEW_END, ""].join("\n");
+	const reviewBlock = ["## My Review", REVIEW_START, entry.review ?? "", REVIEW_END, "", "---"].join("\n");
 
 	const watchLogBlock =
-		entry.watchCount > 0 ? ["## Watch Log", WATCHLOG_START, WATCHLOG_END, ""].join("\n") : "";
+		watchLog !== null || entry.watchCount > 0
+			? ["## Watch Log", WATCHLOG_START, watchLog ?? "", WATCHLOG_END, ""].join("\n")
+			: "";
 
 	return `${frontmatter}\n${reviewBlock}\n${watchLogBlock}`;
 }

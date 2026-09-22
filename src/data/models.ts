@@ -53,6 +53,16 @@ export interface MediaEntry {
 
 	/** Reserved for future granular rewatch tracking. Not populated in MVP. */
 	watchHistory?: WatchEntry[];
+	/** Frontmatter keys not owned by CineVault, retained during migrations. */
+	extraFrontmatter?: Record<string, unknown>;
+}
+
+export interface LibraryMigrationReport {
+	total: number;
+	updated: number;
+	unchanged: number;
+	skipped: number;
+	failed: string[];
 }
 
 export const RATING_MIN = 0.5;

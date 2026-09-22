@@ -94,11 +94,14 @@ export class LibraryRepository {
 
 	// ---- adding ---------------------------------------------------------------
 
-	async addToWatchlist(details: TMDBDetails): Promise<MediaEntry> {
+	async addToWatchlist(
+		details: TMDBDetails,
+		opts: { review?: string | null } = {}
+	): Promise<MediaEntry> {
 		return this.createEntry(details, {
 			status: "watchlist",
 			rating: null,
-			review: null,
+			review: opts.review ?? null,
 			watchedDate: null,
 			watchCount: 0,
 		});
