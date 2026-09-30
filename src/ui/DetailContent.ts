@@ -233,7 +233,7 @@ export class DetailContent {
 		const modal = new Modal(this.app);
 		modal.onOpen = () => {
 			modal.titleEl.setText("Trailer");
-			modal.contentEl.addClass("cinevault-trailer-modal");
+			modal.modalEl.addClass("cinevault-trailer-modal");
 			const frame = modal.contentEl.createEl("iframe", {
 				cls: "cinevault-trailer-frame",
 				attr: { src: `https://www.youtube.com/embed/${encodeURIComponent(key)}?autoplay=1`, title: "Trailer", allowfullscreen: "true" },
