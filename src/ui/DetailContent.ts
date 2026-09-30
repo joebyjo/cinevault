@@ -1,4 +1,4 @@
-import { App, Component, MarkdownRenderer, Notice } from "obsidian";
+import { App, Component, MarkdownRenderer, Modal, Notice } from "obsidian";
 import { TmdbClient } from "../api/tmdb-client";
 import type { LibraryRepository } from "../data/library-repository";
 import { DEFAULT_MAX_RATING, MediaEntry } from "../data/models";
@@ -98,6 +98,7 @@ export class DetailContent {
 		this.renderReview(container, entry);
 		this.renderTmdbInfo(container, entry);
 		this.renderActions(container, entry);
+		this.renderSimilar(container, entry);
 	}
 
 	private renderBackdrop(container: HTMLElement, entry: MediaEntry): void {
@@ -169,11 +170,31 @@ export class DetailContent {
 			row.createSpan({ text: creditValue });
 		}
 
+		if (entry.cast?.length) {
+			const castSection = section.createDiv({ cls: "cinevault-detail-fact" });
+			castSection.createEl("strong", { text: "Cast: " });
+			const row = castSection.createDiv({ cls: "cinevault-cast-row" });
+			for (const member of entry.cast) {
+				const chip = row.createDiv({ cls: "cinevault-cast-chip", attr: { "data-tmdb-person-id": String(member.tmdbPersonId) } });
+				const avatar = chip.createDiv({ cls: "cinevault-cast-avatar" });
+				if (member.profilePath) {
+					const imageUrl = TmdbClient.imageUrl(member.profilePath, "w92");
+					if (imageUrl) avatar.createEl("img", { attr: { src: imageUrl, alt: member.name } });
+				} else {
+					avatar.setText(member.name.charAt(0).toUpperCase());
+				}
+				chip.createDiv({ cls: "cinevault-cast-name", text: member.name });
+				chip.createDiv({ cls: "cinevault-cast-character", text: member.character });
+			}
+		}
+
 		if (entry.genres.length > 0) {
 			const row = section.createDiv({ cls: "cinevault-detail-fact" });
 			row.createEl("strong", { text: "Genres: " });
 			row.createSpan({ text: entry.genres.join(", ") });
 		}
+
+		if (entry.originalLanguage) this.renderFact(section, "Original language", entry.originalLanguage.displayName);
 
 		const extent =
 			entry.mediaType === "movie"
@@ -195,6 +216,50 @@ export class DetailContent {
 			const overviewEl = section.createDiv({ cls: "cinevault-detail-overview" });
 			overviewEl.createEl("strong", { text: "Overview" });
 			overviewEl.createEl("p", { text: entry.overview });
+		}
+		if (entry.trailerKey) {
+			const trailer = section.createEl("button", { text: "Trailer", cls: "cinevault-trailer-link" });
+			trailer.addEventListener("click", () => this.openTrailer(entry.trailerKey as string));
+		}
+	}
+
+	private renderFact(section: HTMLElement, label: string, value: string): void {
+		const row = section.createDiv({ cls: "cinevault-detail-fact" });
+		row.createEl("strong", { text: `${label}: ` });
+		row.createSpan({ text: value });
+	}
+
+	private openTrailer(key: string): void {
+		const modal = new Modal(this.app);
+		modal.onOpen = () => {
+			modal.titleEl.setText("Trailer");
+			modal.contentEl.addClass("cinevault-trailer-modal");
+			const frame = modal.contentEl.createEl("iframe", {
+				cls: "cinevault-trailer-frame",
+				attr: { src: `https://www.youtube.com/embed/${encodeURIComponent(key)}?autoplay=1`, title: "Trailer", allowfullscreen: "true" },
+			});
+			frame.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
+		};
+		modal.onClose = () => modal.contentEl.empty();
+		modal.open();
+	}
+
+	private renderSimilar(container: HTMLElement, entry: MediaEntry): void {
+		if (!entry.similar?.length) return;
+		const section = container.createDiv({ cls: "cinevault-detail-section" });
+		section.createEl("h3", { text: "You might also like" });
+		const row = section.createDiv({ cls: "cinevault-similar-row" });
+		for (const title of entry.similar) {
+			const card = row.createDiv({
+				cls: "cinevault-similar-card",
+				attr: { "data-tmdb-id": String(title.tmdbId), "data-media-type": title.mediaType },
+			});
+			const poster = card.createDiv({ cls: "cinevault-similar-poster" });
+			const posterUrl = TmdbClient.imageUrl(title.posterPath, "w92");
+			if (posterUrl) poster.createEl("img", { attr: { src: posterUrl, alt: title.title } });
+			else poster.createDiv({ cls: "cinevault-poster-placeholder", text: "🎬" });
+			card.createDiv({ cls: "cinevault-similar-title", text: title.title });
+			card.createDiv({ cls: "cinevault-similar-year", text: title.year ? String(title.year) : "" });
 		}
 	}
 

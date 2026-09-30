@@ -14,6 +14,11 @@ import type {
 	TMDBRawSearchItem,
 	TMDBRawTVDetails,
 	TMDBSearchResult,
+	TMDBCastMember,
+	TMDBRawCastMember,
+	TMDBRawTVCastMember,
+	TMDBLanguage,
+	TMDBSimilarTitle,
 	TMDBTVDetails,
 	TmdbMediaKind,
 } from "./tmdb-types";
@@ -177,6 +182,10 @@ function normalizeMovieDetails(raw: TMDBRawMovieDetails): TMDBMovieDetails {
 		genres: raw.genres.map((g) => g.name),
 		runtime: raw.runtime,
 		director: raw.credits?.crew.find((c) => c.job === "Director")?.name ?? null,
+		cast: normalizeMovieCast(raw.credits?.cast),
+		originalLanguage: normalizeMovieLanguage(raw),
+		trailerKey: normalizeTrailer(raw.videos?.results),
+		similar: normalizeSimilar(raw.similar?.results, "movie"),
 	};
 }
 
@@ -193,7 +202,53 @@ function normalizeTvDetails(raw: TMDBRawTVDetails): TMDBTVDetails {
 		numberOfSeasons: raw.number_of_seasons,
 		numberOfEpisodes: raw.number_of_episodes,
 		creators: raw.created_by.map((c) => c.name),
+		cast: normalizeTvCast(raw.aggregate_credits?.cast),
+		originalLanguage: normalizeTvLanguage(raw),
+		trailerKey: normalizeTrailer(raw.videos?.results),
+		similar: normalizeSimilar(raw.similar?.results, "tv"),
 	};
+}
+
+function normalizeMovieCast(cast: TMDBRawCastMember[] | undefined): TMDBCastMember[] {
+	return (cast ?? []).slice().sort((a, b) => a.order - b.order).slice(0, 5).map((c) => ({
+		tmdbPersonId: c.id, name: c.name, character: c.character, profilePath: c.profile_path,
+	}));
+}
+function normalizeTvCast(cast: TMDBRawTVCastMember[] | undefined): TMDBCastMember[] {
+	return (cast ?? []).slice().sort((a, b) => a.order - b.order).slice(0, 5).map((c) => ({
+		tmdbPersonId: c.id, name: c.name, character: c.roles[0]?.character ?? "", profilePath: c.profile_path,
+	}));
+}
+function normalizeTrailer(videos: import("./tmdb-types").TMDBRawVideo[] | undefined): string | null {
+	const candidates = (videos ?? []).filter((v) => v.site === "YouTube" && v.key);
+	const newest = (items: typeof candidates) => items.slice().sort((a, b) => b.published_at.localeCompare(a.published_at))[0]?.key ?? null;
+	return newest(candidates.filter((v) => v.official && v.type === "Trailer"))
+		?? newest(candidates.filter((v) => !v.official && v.type === "Trailer"))
+		?? newest(candidates.filter((v) => v.type === "Teaser"));
+}
+function normalizeSimilar(items: import("./tmdb-types").TMDBRawSimilarItem[] | undefined, mediaType: TmdbMediaKind): TMDBSimilarTitle[] {
+	return (items ?? []).slice(0, 3).map((item) => ({
+		tmdbId: item.id, mediaType, title: item.title ?? item.name ?? "Untitled",
+		year: yearFromDateString(item.release_date ?? item.first_air_date),
+		posterPath: item.poster_path,
+	}));
+}
+
+const LANGUAGE_NAMES: Record<string, string> = {
+	en: "English", ja: "Japanese", ko: "Korean", fr: "French", de: "German", es: "Spanish",
+	it: "Italian", pt: "Portuguese", zh: "Chinese", hi: "Hindi", ru: "Russian", ar: "Arabic",
+	nl: "Dutch", sv: "Swedish", da: "Danish", no: "Norwegian", fi: "Finnish", pl: "Polish",
+	tr: "Turkish", he: "Hebrew", th: "Thai", vi: "Vietnamese", id: "Indonesian", cs: "Czech",
+	hu: "Hungarian", el: "Greek", uk: "Ukrainian", fa: "Persian", ro: "Romanian",
+};
+function normalizeMovieLanguage(raw: TMDBRawMovieDetails): TMDBLanguage | null {
+	if (!raw.original_language) return null;
+	const match = raw.spoken_languages?.find((l) => l.iso_639_1 === raw.original_language);
+	return { iso: raw.original_language, displayName: match?.english_name ?? raw.original_language };
+}
+function normalizeTvLanguage(raw: TMDBRawTVDetails): TMDBLanguage | null {
+	if (!raw.original_language) return null;
+	return { iso: raw.original_language, displayName: LANGUAGE_NAMES[raw.original_language] ?? raw.original_language };
 }
 
 function yearFromDateString(dateStr: string | null | undefined): number | null {

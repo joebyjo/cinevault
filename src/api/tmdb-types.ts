@@ -51,6 +51,42 @@ export interface TMDBCrewMember {
 	job: string;
 	name: string;
 }
+export interface TMDBRawCastMember {
+	id: number;
+	name: string;
+	character: string;
+	order: number;
+	profile_path: string | null;
+}
+export interface TMDBRawTVCastMember {
+	id: number;
+	name: string;
+	roles: { character: string; episode_count: number }[];
+	order: number;
+	profile_path: string | null;
+}
+export interface TMDBRawVideo {
+	key: string;
+	site: string;
+	type: string;
+	official: boolean;
+	published_at: string;
+}
+export interface TMDBRawSimilarItem {
+	id: number; title?: string; name?: string; poster_path: string | null;
+	release_date?: string; first_air_date?: string; overview?: string; vote_average?: number;
+}
+export interface TMDBLanguage { iso: string; displayName: string; }
+export interface TMDBCastMember {
+	tmdbPersonId: number;
+	name: string;
+	character: string;
+	profilePath: string | null;
+}
+export interface TMDBSimilarTitle {
+	tmdbId: number; mediaType: TmdbMediaKind; title: string; year: number | null;
+	posterPath: string | null;
+}
 
 export interface TMDBRawMovieDetails {
 	id: number;
@@ -61,7 +97,11 @@ export interface TMDBRawMovieDetails {
 	backdrop_path: string | null;
 	runtime: number | null;
 	genres: TMDBGenre[];
-	credits?: { crew: TMDBCrewMember[] };
+	original_language: string;
+	spoken_languages?: { iso_639_1: string; english_name: string }[];
+	credits?: { crew: TMDBCrewMember[]; cast: TMDBRawCastMember[] };
+	videos?: { results: TMDBRawVideo[] };
+	similar?: { results: TMDBRawSimilarItem[] };
 }
 
 export interface TMDBRawTVDetails {
@@ -75,6 +115,11 @@ export interface TMDBRawTVDetails {
 	number_of_episodes: number | null;
 	genres: TMDBGenre[];
 	created_by: { id: number; name: string }[];
+	original_language: string;
+	languages?: string[];
+	aggregate_credits?: { cast: TMDBRawTVCastMember[] };
+	videos?: { results: TMDBRawVideo[] };
+	similar?: { results: TMDBRawSimilarItem[] };
 }
 
 // ---- Normalized, app-facing shapes ---------------------------------------
@@ -100,6 +145,10 @@ export interface TMDBMovieDetails {
 	genres: string[];
 	runtime: number | null;
 	director: string | null;
+	cast: TMDBCastMember[];
+	originalLanguage: TMDBLanguage | null;
+	trailerKey: string | null;
+	similar: TMDBSimilarTitle[];
 }
 
 export interface TMDBTVDetails {
@@ -114,6 +163,10 @@ export interface TMDBTVDetails {
 	numberOfSeasons: number | null;
 	numberOfEpisodes: number | null;
 	creators: string[];
+	cast: TMDBCastMember[];
+	originalLanguage: TMDBLanguage | null;
+	trailerKey: string | null;
+	similar: TMDBSimilarTitle[];
 }
 
 export type TMDBDetails = TMDBMovieDetails | TMDBTVDetails;

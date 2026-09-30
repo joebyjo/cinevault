@@ -159,6 +159,10 @@ export class LibraryRepository {
 			numberOfEpisodes: details.mediaType === "tv" ? details.numberOfEpisodes ?? undefined : undefined,
 			director: details.mediaType === "movie" ? details.director ?? undefined : undefined,
 			creators: details.mediaType === "tv" ? details.creators : undefined,
+			cast: details.cast,
+			originalLanguage: details.originalLanguage,
+			trailerKey: details.trailerKey,
+			similar: details.similar,
 		};
 
 		const entry = await this.vaultStore.createNote(draft);

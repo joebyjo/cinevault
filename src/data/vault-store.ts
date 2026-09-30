@@ -1,5 +1,6 @@
 import { App, getFrontMatterInfo, TFile, TFolder } from "obsidian";
 import { DEFAULT_MAX_RATING, isValidRating, LibraryMigrationReport, MediaEntry, MediaType, WatchStatus } from "./models";
+import type { TMDBCastMember, TMDBSimilarTitle } from "../api/tmdb-types";
 import type { CineVaultSettings } from "../settings/settings";
 
 const SCHEMA_VERSION = 1;
@@ -300,6 +301,7 @@ function frontmatterToEntry(fm: Record<string, unknown>, review: string | null, 
 		"tmdb_id", "media_type", "title", "year", "status", "rating", "rating_scale", "watched_date",
 		"watch_count", "date_added", "poster_path", "backdrop_path", "genres", "overview", "runtime",
 		"number_of_seasons", "number_of_episodes", "director", "creators", "schema_version",
+		"cast", "original_language", "original_language_name", "trailer_key", "similar",
 	]);
 	const extraFrontmatter = Object.fromEntries(Object.entries(fm).filter(([key]) => !knownKeys.has(key)));
 	return {
@@ -324,6 +326,13 @@ function frontmatterToEntry(fm: Record<string, unknown>, review: string | null, 
 		numberOfEpisodes: typeof fm.number_of_episodes === "number" ? fm.number_of_episodes : undefined,
 		director: typeof fm.director === "string" ? fm.director : undefined,
 		creators: Array.isArray(fm.creators) ? fm.creators.filter((c): c is string => typeof c === "string") : undefined,
+		cast: parseCast(fm.cast),
+		originalLanguage:
+			typeof fm.original_language === "string" && typeof fm.original_language_name === "string"
+				? { iso: fm.original_language, displayName: fm.original_language_name }
+				: null,
+		trailerKey: typeof fm.trailer_key === "string" ? fm.trailer_key : null,
+		similar: parseSimilar(fm.similar),
 		filePath,
 		extraFrontmatter,
 	};
@@ -404,6 +413,20 @@ function buildFrontmatterFields(entry: MediaEntryDraft): Array<[string, unknown]
 		["backdrop_path", entry.backdropPath],
 		["genres", entry.genres],
 		["overview", entry.overview],
+		["cast", (entry.cast ?? []).map((member) => ({
+			tmdb_person_id: member.tmdbPersonId,
+			name: member.name,
+			character: member.character,
+		}))],
+		["original_language", entry.originalLanguage?.iso ?? null],
+		["original_language_name", entry.originalLanguage?.displayName ?? null],
+		["trailer_key", entry.trailerKey],
+		["similar", (entry.similar ?? []).map((title) => ({
+			tmdb_id: title.tmdbId,
+			media_type: title.mediaType,
+			title: title.title,
+			year: title.year,
+		}))],
 	];
 
 	if (entry.mediaType === "movie") {
@@ -423,7 +446,33 @@ function yamlScalar(value: unknown): string {
 	if (value === null || value === undefined) return "null";
 	if (typeof value === "number" || typeof value === "boolean") return String(value);
 	if (Array.isArray(value)) return `[${value.map((v) => yamlScalar(v)).join(", ")}]`;
+	if (typeof value === "object") return JSON.stringify(value);
 	return yamlString(String(value));
+}
+
+function parseCast(value: unknown): TMDBCastMember[] {
+	if (!Array.isArray(value)) return [];
+	return value.flatMap((item) => {
+		if (!item || typeof item !== "object") return [];
+		const cast = item as Record<string, unknown>;
+		return typeof cast.tmdb_person_id === "number" && typeof cast.name === "string" && typeof cast.character === "string"
+			? [{ tmdbPersonId: cast.tmdb_person_id, name: cast.name, character: cast.character, profilePath: null }]
+			: [];
+	});
+}
+
+function parseSimilar(value: unknown): TMDBSimilarTitle[] {
+	if (!Array.isArray(value)) return [];
+	return value.flatMap((item) => {
+		if (!item || typeof item !== "object") return [];
+		const similar = item as Record<string, unknown>;
+		return typeof similar.tmdb_id === "number"
+			&& (similar.media_type === "movie" || similar.media_type === "tv")
+			&& typeof similar.title === "string"
+			&& (typeof similar.year === "number" || similar.year === null)
+			? [{ tmdbId: similar.tmdb_id, mediaType: similar.media_type, title: similar.title, year: similar.year, posterPath: null }]
+			: [];
+	});
 }
 
 function yamlString(value: string): string {

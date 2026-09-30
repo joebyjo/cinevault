@@ -1,5 +1,6 @@
 export type MediaType = "movie" | "tv";
 export type WatchStatus = "watchlist" | "watched";
+import type { TMDBCastMember, TMDBLanguage, TMDBSimilarTitle } from "../api/tmdb-types";
 
 /**
  * A single watch event. Not fully used until proper rewatch history lands,
@@ -48,6 +49,10 @@ export interface MediaEntry {
 	numberOfEpisodes?: number; // tv only
 	director?: string; // movies
 	creators?: string[]; // tv
+	cast?: TMDBCastMember[];
+	originalLanguage?: TMDBLanguage | null;
+	trailerKey?: string | null;
+	similar?: TMDBSimilarTitle[];
 
 	filePath: string; // vault path to the backing note
 
