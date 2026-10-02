@@ -93,12 +93,11 @@ export class DetailContent {
 			return;
 		}
 
-		this.renderBackdrop(container, entry);
-		this.renderHeader(container, entry);
-		this.renderReview(container, entry);
-		this.renderTmdbInfo(container, entry);
-		this.renderActions(container, entry);
-		this.renderSimilar(container, entry);
+		const backdrop = this.renderBackdrop(container, entry);
+		this.renderHeader(container, entry, Boolean(backdrop));
+		const grid = container.createDiv({ cls: "cinevault-detail-grid" });
+		this.renderMainColumn(grid, entry);
+		this.renderSidebar(grid, entry);
 	}
 
 	private renderBackdrop(container: HTMLElement, entry: MediaEntry): HTMLElement | null {
@@ -124,105 +123,109 @@ export class DetailContent {
 		}
 
 		const infoEl = header.createDiv({ cls: "cinevault-detail-info" });
-		infoEl.createEl("h1", { text: entry.title });
-
-		const yearAndType = [entry.year ? String(entry.year) : null, entry.mediaType === "movie" ? "Movie" : "TV Show"]
-			.filter((p): p is string => Boolean(p))
-			.join(" · ");
-		infoEl.createDiv({ text: yearAndType, cls: "cinevault-result-meta" });
-
-		if (entry.status === "watched") {
-			infoEl.createDiv({
-				text:
-					entry.rating !== null
-						? `★ ${entry.rating.toFixed(1)}/${entry.ratingScale ?? DEFAULT_MAX_RATING}`
-						: "Not rated",
-				cls: "cinevault-detail-rating",
-			});
-			if (entry.watchedDate) {
-				const times = entry.watchCount > 1 ? ` · Watched ${entry.watchCount} times` : "";
-				infoEl.createDiv({
-					text: `Watched ${formatDisplayDate(entry.watchedDate)}${times}`,
-					cls: "cinevault-result-meta",
-				});
-			}
-		} else {
-			infoEl.createDiv({ text: "On your watchlist", cls: "cinevault-result-meta" });
-		}
-	}
-
-	private renderReview(container: HTMLElement, entry: MediaEntry): void {
-		if (!entry.review || !entry.review.trim()) return;
-
-		const section = container.createDiv({ cls: "cinevault-detail-section" });
-		section.createEl("h3", { text: "My Review" });
-		const reviewEl = section.createDiv({ cls: "cinevault-detail-review" });
-		void MarkdownRenderer.render(this.app, entry.review, reviewEl, entry.filePath, this.markdownComponent);
-	}
-
-	private renderTmdbInfo(container: HTMLElement, entry: MediaEntry): void {
-		const section = container.createDiv({ cls: "cinevault-detail-section" });
-		section.createEl("h3", { text: "TMDB Information" });
-
-		const creditLabel = entry.mediaType === "movie" ? "Director" : "Creators";
+		const title = infoEl.createEl("h1");
+		title.appendText(entry.title);
+		if (entry.year) title.createSpan({ text: ` ${entry.year}`, cls: "cinevault-detail-title-year" });
+		this.renderMeta(infoEl, entry);
+		this.renderGenres(infoEl, entry);
+		const creditLabel = entry.mediaType === "movie" ? "Directed by" : "Created by";
 		const creditValue = entry.mediaType === "movie" ? entry.director : entry.creators?.join(", ");
-		if (creditValue) {
-			const row = section.createDiv({ cls: "cinevault-detail-fact" });
-			row.createEl("strong", { text: `${creditLabel}: ` });
-			row.createSpan({ text: creditValue });
-		}
+		if (creditValue) infoEl.createDiv({ text: `${creditLabel} ${creditValue}`, cls: "cinevault-detail-credit" });
+		this.renderStatus(infoEl, entry);
+		if (!hasBackdrop && entry.trailerKey) this.renderTrailerButton(infoEl, entry.trailerKey, true);
+		this.renderActions(infoEl, entry);
+	}
 
-		if (entry.cast?.length) {
-			const castSection = section.createDiv({ cls: "cinevault-detail-fact" });
-			castSection.createEl("strong", { text: "Cast: " });
-			const row = castSection.createDiv({ cls: "cinevault-cast-row" });
-			for (const member of entry.cast) {
-				const chip = row.createDiv({ cls: "cinevault-cast-chip", attr: { "data-tmdb-person-id": String(member.tmdbPersonId) } });
-				const avatar = chip.createDiv({ cls: "cinevault-cast-avatar" });
-				if (member.profilePath) {
-					const imageUrl = TmdbClient.imageUrl(member.profilePath, "w92");
-					if (imageUrl) avatar.createEl("img", { attr: { src: imageUrl, alt: member.name } });
-				} else {
-					avatar.setText(member.name.charAt(0).toUpperCase());
-				}
-				chip.createDiv({ cls: "cinevault-cast-name", text: member.name });
-				chip.createDiv({ cls: "cinevault-cast-character", text: member.character });
-			}
-		}
-
-		if (entry.genres.length > 0) {
-			const row = section.createDiv({ cls: "cinevault-detail-fact" });
-			row.createEl("strong", { text: "Genres: " });
-			row.createSpan({ text: entry.genres.join(", ") });
-		}
-
-		if (entry.originalLanguage) this.renderFact(section, "Original language", entry.originalLanguage.displayName);
-
+	private renderMeta(container: HTMLElement, entry: MediaEntry): void {
 		const extent =
 			entry.mediaType === "movie"
 				? entry.runtime
 					? `${entry.runtime} min`
 					: null
 				: entry.numberOfSeasons
-				? `${entry.numberOfSeasons} season${entry.numberOfSeasons === 1 ? "" : "s"}${
-						entry.numberOfEpisodes ? `, ${entry.numberOfEpisodes} episodes` : ""
-				  }`
-				: null;
-		if (extent) {
-			const row = section.createDiv({ cls: "cinevault-detail-fact" });
-			row.createEl("strong", { text: entry.mediaType === "movie" ? "Runtime: " : "Seasons: " });
-			row.createSpan({ text: extent });
-		}
+					? `${entry.numberOfSeasons} season${entry.numberOfSeasons === 1 ? "" : "s"}${
+							entry.numberOfEpisodes ? ` · ${entry.numberOfEpisodes} episodes` : ""
+					  }`
+					: null;
+		const meta = [entry.mediaType === "movie" ? "Movie" : "TV Show", extent, entry.originalLanguage?.displayName].filter(
+			(value): value is string => Boolean(value)
+		);
+		if (meta.length) container.createDiv({ text: meta.join(" · "), cls: "cinevault-detail-meta" });
+	}
 
+	private renderGenres(container: HTMLElement, entry: MediaEntry): void {
+		if (!entry.genres.length) return;
+		const genres = container.createDiv({ cls: "cinevault-detail-genres" });
+		for (const genre of entry.genres) genres.createSpan({ text: genre, cls: "cinevault-detail-genre" });
+	}
+
+	private renderStatus(container: HTMLElement, entry: MediaEntry): void {
+		const status = container.createDiv({ cls: "cinevault-detail-status" });
+		if (entry.status === "watched") {
+			if (entry.rating !== null) {
+				status.createSpan({
+					text: `★ ${entry.rating.toFixed(1)}/${entry.ratingScale ?? DEFAULT_MAX_RATING}`,
+					cls: "cinevault-detail-rating",
+				});
+			}
+			if (entry.watchedDate) {
+				status.createSpan({ text: `Watched ${formatDisplayDate(entry.watchedDate)}` });
+				if (entry.watchCount > 1) status.createSpan({ text: ` · ${entry.watchCount} times`, cls: "cinevault-detail-status-muted" });
+			} else if (entry.rating === null) {
+				status.createSpan({ text: "Watched", cls: "cinevault-detail-status-muted" });
+			}
+		} else {
+			status.createSpan({ text: "On your watchlist", cls: "cinevault-detail-watchlist" });
+		}
+	}
+
+	private renderTrailerButton(container: HTMLElement, key: string, compact = false): void {
+		const trailer = container.createEl("button", {
+			cls: compact ? "cinevault-trailer-button cinevault-trailer-button-compact" : "cinevault-trailer-button",
+			attr: { "aria-label": "Watch trailer" },
+		});
+		setIcon(trailer, "play");
+		setTooltip(trailer, "Watch trailer");
+		trailer.addEventListener("click", () => this.openTrailer(key));
+	}
+
+	private renderMainColumn(container: HTMLElement, entry: MediaEntry): void {
+		const main = container.createDiv({ cls: "cinevault-detail-main" });
 		if (entry.overview) {
-			const overviewEl = section.createDiv({ cls: "cinevault-detail-overview" });
-			overviewEl.createEl("strong", { text: "Overview" });
-			overviewEl.createEl("p", { text: entry.overview });
+			const section = this.createSection(main, "Overview");
+			section.createEl("p", { text: entry.overview, cls: "cinevault-detail-overview" });
 		}
-		if (entry.trailerKey) {
-			const trailer = section.createEl("button", { text: "Trailer", cls: "cinevault-trailer-link" });
-			trailer.addEventListener("click", () => this.openTrailer(entry.trailerKey as string));
+		if (entry.review?.trim()) {
+			const section = this.createSection(main, "My Review");
+			const reviewEl = section.createDiv({ cls: "cinevault-detail-review" });
+			void MarkdownRenderer.render(this.app, entry.review, reviewEl, entry.filePath, this.markdownComponent);
 		}
+		if (entry.cast?.length) this.renderCast(main, entry);
+
+		if (entry.similar?.length) this.renderSimilar(main, entry)
+	}
+
+	private renderCast(container: HTMLElement, entry: MediaEntry): void {
+		const section = this.createSection(container, "Cast");
+		const row = section.createDiv({ cls: "cinevault-cast-row" });
+		for (const member of entry.cast ?? []) {
+			const chip = row.createDiv({ cls: "cinevault-cast-chip", attr: { "data-tmdb-person-id": String(member.tmdbPersonId) } });
+			const avatar = chip.createDiv({ cls: "cinevault-cast-avatar" });
+			if (member.profilePath) {
+				const imageUrl = TmdbClient.imageUrl(member.profilePath, "w92");
+				if (imageUrl) avatar.createEl("img", { attr: { src: imageUrl, alt: member.name } });
+			} else {
+				avatar.setText(member.name.charAt(0).toUpperCase());
+			}
+			chip.createDiv({ cls: "cinevault-cast-name", text: member.name });
+			chip.createDiv({ cls: "cinevault-cast-character", text: member.character });
+		}
+	}
+
+	private renderSidebar(container: HTMLElement, entry: MediaEntry): void {
+		const sidebar = container.createDiv({ cls: "cinevault-detail-sidebar" });
+		// The hero owns all available facts, so avoid duplicating them here.
+		sidebar.remove();
 	}
 
 	private createSection(container: HTMLElement, label: string): HTMLElement {
