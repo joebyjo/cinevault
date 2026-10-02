@@ -509,13 +509,14 @@
 	background-color: var(--background-modifier-border);
 	-webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
 	mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+	position: relative;
 }
 
 .cinevault-detail-header {
 	display: flex;
-	gap: 1.5em;
-	padding: 0 1.5em;
-	margin-top: -3em;
+	gap: var(--cinevault-space-4);
+	padding: 0 var(--cinevault-space-4);
+	margin-top: -4.5em;
 	position: relative;
 }
 
@@ -534,8 +535,9 @@
 }
 
 .cinevault-detail-info {
-	padding-top: 3em;
+	padding-top: 4.25em;
 	min-width: 0;
+	flex: 1;
 }
 
 .cinevault-detail-info h1 {
@@ -591,4 +593,37 @@
 .cinevault-detail-modal-body {
 	max-height: 80vh;
 	overflow-y: auto;
+}
+
+@container (max-width: 640px) {
+	.cinevault-detail-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.cinevault-detail-sidebar {
+		display: none;
+	}
+
+	.cinevault-detail-header {
+		gap: var(--cinevault-space-3);
+		padding: 0 var(--cinevault-space-3);
+		margin-top: -2.5em;
+	}
+
+	.cinevault-detail-poster {
+		width: 110px;
+		min-height: 165px;
+	}
+
+	.cinevault-detail-info {
+		padding-top: 2.75em;
+	}
+
+	.cinevault-detail-grid {
+		padding: 0 var(--cinevault-space-3);
+	}
+
+	.cinevault-detail-actions {
+		margin-top: var(--cinevault-space-2);
+	}
 }

@@ -1,4 +1,4 @@
-import { App, Component, MarkdownRenderer, Modal, Notice } from "obsidian";
+import { App, Component, MarkdownRenderer, Modal, Notice, setIcon, setTooltip } from "obsidian";
 import { TmdbClient } from "../api/tmdb-client";
 import type { LibraryRepository } from "../data/library-repository";
 import { DEFAULT_MAX_RATING, MediaEntry } from "../data/models";
@@ -101,14 +101,16 @@ export class DetailContent {
 		this.renderSimilar(container, entry);
 	}
 
-	private renderBackdrop(container: HTMLElement, entry: MediaEntry): void {
+	private renderBackdrop(container: HTMLElement, entry: MediaEntry): HTMLElement | null {
 		const backdropUrl = TmdbClient.imageUrl(entry.backdropPath, "w780");
-		if (!backdropUrl) return;
+		if (!backdropUrl) return null;
 		const backdrop = container.createDiv({ cls: "cinevault-detail-backdrop" });
 		backdrop.style.backgroundImage = `url("${backdropUrl}")`;
+		if (entry.trailerKey) this.renderTrailerButton(backdrop, entry.trailerKey);
+		return backdrop;
 	}
 
-	private renderHeader(container: HTMLElement, entry: MediaEntry): void {
+	private renderHeader(container: HTMLElement, entry: MediaEntry, hasBackdrop: boolean): void {
 		const header = container.createDiv({ cls: "cinevault-detail-header" });
 
 		const posterEl = header.createDiv({ cls: "cinevault-detail-poster" });
@@ -223,10 +225,10 @@ export class DetailContent {
 		}
 	}
 
-	private renderFact(section: HTMLElement, label: string, value: string): void {
-		const row = section.createDiv({ cls: "cinevault-detail-fact" });
-		row.createEl("strong", { text: `${label}: ` });
-		row.createSpan({ text: value });
+	private createSection(container: HTMLElement, label: string): HTMLElement {
+		const section = container.createDiv({ cls: "cinevault-detail-section" });
+		section.createDiv({ text: label, cls: "cinevault-detail-section-label" });
+		return section;
 	}
 
 	private openTrailer(key: string): void {
@@ -246,8 +248,7 @@ export class DetailContent {
 
 	private renderSimilar(container: HTMLElement, entry: MediaEntry): void {
 		if (!entry.similar?.length) return;
-		const section = container.createDiv({ cls: "cinevault-detail-section" });
-		section.createEl("h3", { text: "You might also like" });
+		const section = this.createSection(container, "You might also like");
 		const row = section.createDiv({ cls: "cinevault-similar-row" });
 		for (const title of entry.similar) {
 			const card = row.createDiv({
@@ -267,21 +268,29 @@ export class DetailContent {
 		const actions = container.createDiv({ cls: "cinevault-detail-actions" });
 
 		if (entry.status === "watched") {
-			const editBtn = actions.createEl("button", { text: "Edit" });
-			editBtn.addEventListener("click", () => this.openEditModal(entry));
-
-			const unwatchBtn = actions.createEl("button", { text: "Mark as Unwatched" });
-			unwatchBtn.addEventListener("click", () => this.handleMoveToWatchlist(entry));
-
-			const rewatchBtn = actions.createEl("button", { text: "Add Rewatch" });
-			rewatchBtn.addEventListener("click", () => this.openRewatchModal(entry));
+			this.createIconButton(actions, "pencil", "Edit", () => this.openEditModal(entry));
+			this.createIconButton(actions, "rotate-ccw", "Add Rewatch", () => this.openRewatchModal(entry));
+			this.createIconButton(actions, "eye-off", "Mark as Unwatched", () => void this.handleMoveToWatchlist(entry));
 		} else {
 			const watchedBtn = actions.createEl("button", { text: "Mark as Watched", cls: "mod-cta" });
 			watchedBtn.addEventListener("click", () => this.openMarkAsWatchedModal(entry));
 		}
 
-		const deleteBtn = actions.createEl("button", { text: "Delete", cls: "mod-warning" });
-		deleteBtn.addEventListener("click", () => this.confirmDelete(entry));
+		this.createIconButton(actions, "trash-2", "Delete", () => this.confirmDelete(entry), "cinevault-detail-delete");
+	}
+
+	private createIconButton(
+		container: HTMLElement,
+		icon: string,
+		label: string,
+		onClick: () => void,
+		cls?: string
+	): HTMLButtonElement {
+		const button = container.createEl("button", { cls: `clickable-icon${cls ? ` ${cls}` : ""}`, attr: { "aria-label": label } });
+		setIcon(button, icon);
+		setTooltip(button, label);
+		button.addEventListener("click", onClick);
+		return button;
 	}
 
 	// ==== actions ============================================================
