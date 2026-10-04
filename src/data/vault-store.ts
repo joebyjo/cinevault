@@ -417,6 +417,7 @@ function buildFrontmatterFields(entry: MediaEntryDraft): Array<[string, unknown]
 			tmdb_person_id: member.tmdbPersonId,
 			name: member.name,
 			character: member.character,
+			profile_path: member.profilePath,
 		}))],
 		["original_language", entry.originalLanguage?.iso ?? null],
 		["original_language_name", entry.originalLanguage?.displayName ?? null],
@@ -426,6 +427,7 @@ function buildFrontmatterFields(entry: MediaEntryDraft): Array<[string, unknown]
 			media_type: title.mediaType,
 			title: title.title,
 			year: title.year,
+			poster_path: title.posterPath,
 		}))],
 	];
 
@@ -455,8 +457,10 @@ function parseCast(value: unknown): TMDBCastMember[] {
 	return value.flatMap((item) => {
 		if (!item || typeof item !== "object") return [];
 		const cast = item as Record<string, unknown>;
+		const profilePath = cast.profile_path ?? cast.profilePath;
 		return typeof cast.tmdb_person_id === "number" && typeof cast.name === "string" && typeof cast.character === "string"
-			? [{ tmdbPersonId: cast.tmdb_person_id, name: cast.name, character: cast.character, profilePath: null }]
+			&& (typeof profilePath === "string" || profilePath === null || profilePath === undefined)
+			? [{ tmdbPersonId: cast.tmdb_person_id, name: cast.name, character: cast.character, profilePath: typeof profilePath === "string" ? profilePath : null }]
 			: [];
 	});
 }
@@ -466,11 +470,19 @@ function parseSimilar(value: unknown): TMDBSimilarTitle[] {
 	return value.flatMap((item) => {
 		if (!item || typeof item !== "object") return [];
 		const similar = item as Record<string, unknown>;
+		const posterPath = similar.poster_path ?? similar.posterPath;
 		return typeof similar.tmdb_id === "number"
 			&& (similar.media_type === "movie" || similar.media_type === "tv")
 			&& typeof similar.title === "string"
 			&& (typeof similar.year === "number" || similar.year === null)
-			? [{ tmdbId: similar.tmdb_id, mediaType: similar.media_type, title: similar.title, year: similar.year, posterPath: null }]
+			&& (typeof posterPath === "string" || posterPath === null || posterPath === undefined)
+			? [{
+				tmdbId: similar.tmdb_id,
+				mediaType: similar.media_type,
+				title: similar.title,
+				year: similar.year,
+				posterPath: typeof posterPath === "string" ? posterPath : null,
+			}]
 			: [];
 	});
 }

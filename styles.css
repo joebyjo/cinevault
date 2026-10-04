@@ -121,6 +121,7 @@
 	line-height: 1.2;
 	margin-top: 0.3em;
 	display: -webkit-box;
+	line-clamp: 2;
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
@@ -551,6 +552,7 @@
 	margin: 0 0 var(--cinevault-space-1);
 	line-height: 1.1;
 	display: -webkit-box;
+	line-clamp: 2;
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
