@@ -498,7 +498,12 @@
 /* ---- Detail View ---- */
 
 .cinevault-detail-view {
-	padding: 0 0 2em 0;
+	--cinevault-space-1: 0.35rem;
+	--cinevault-space-2: 0.65rem;
+	--cinevault-space-3: 1rem;
+	--cinevault-space-4: 1.5rem;
+	container-type: inline-size;
+	padding: 0 0 var(--cinevault-space-4);
 }
 
 .cinevault-detail-backdrop {
@@ -523,6 +528,7 @@
 .cinevault-detail-poster {
 	flex-shrink: 0;
 	width: 160px;
+	min-height: 210px;
 	border-radius: var(--radius-m);
 	overflow: hidden;
 	background: var(--background-modifier-border);
@@ -531,67 +537,193 @@
 
 .cinevault-detail-poster img {
 	width: 100%;
+	height: 100%;
 	display: block;
 }
 
 .cinevault-detail-info {
-	padding-top: 4.25em;
+	padding-top: 3.5em;
 	min-width: 0;
 	flex: 1;
 }
 
 .cinevault-detail-info h1 {
-	margin: 0 0 0.15em 0;
+	margin: 0 0 var(--cinevault-space-1);
+	line-height: 1.1;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+
+.cinevault-detail-title-year,
+.cinevault-detail-meta,
+.cinevault-detail-credit,
+.cinevault-detail-status-muted {
+	color: var(--text-muted);
+}
+
+.cinevault-detail-meta,
+.cinevault-detail-credit {
+	font-size: 0.85em;
+}
+
+.cinevault-detail-genres {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--cinevault-space-1);
+	margin: var(--cinevault-space-2) 0;
+}
+
+.cinevault-detail-genre,
+.cinevault-detail-watchlist {
+	background: var(--background-modifier-hover);
+	border-radius: 999px;
+	padding: 0.2em 0.6em;
+	font-size: 0.75em;
+}
+
+.cinevault-detail-status {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	margin-top: var(--cinevault-space-2);
 }
 
 .cinevault-detail-rating {
 	color: var(--text-accent);
 	font-weight: 600;
-	margin-top: 0.4em;
+}
+
+.cinevault-trailer-button {
+	display: grid;
+	place-items: center;
+	width: 3rem;
+	height: 3rem;
+	border: 0;
+	border-radius: 50%;
+	background: var(--background-primary) !important;
+	color: var(--text-accent) !important;
+	box-shadow: var(--shadow-s) !important;
+	position: absolute;
+	inset: 50% auto auto 50%;
+	transform: translate(-50%, -50%);
+	transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.cinevault-trailer-button:hover {
+	transform: translate(-50%, -50%) scale(1.08);
+}
+
+.cinevault-trailer-button-compact {
+	position: static;
+	transform: none;
+	display: inline-flex;
+	width: auto;
+	height: auto;
+	border-radius: var(--radius-s);
+	padding: 0.35em 0.55em;
+	margin-top: var(--cinevault-space-2);
+}
+
+.cinevault-trailer-button-compact:hover {
+	transform: scale(1.03);
 }
 
 .cinevault-detail-section {
-	padding: 0 1.5em;
-	margin-top: 1.75em;
+	margin-top: var(--cinevault-space-4);
 }
 
-.cinevault-detail-section h3 {
-	margin: 0 0 0.5em 0;
+.cinevault-detail-section-label {
+	margin-bottom: var(--cinevault-space-2);
+	color: var(--text-muted);
+	font-size: 0.72em;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
 }
 
 .cinevault-detail-review {
 	color: var(--text-normal);
 }
 
-.cinevault-detail-fact {
-	margin-bottom: 0.3em;
+/* .cinevault-detail-fact {
+	display: grid;
+	gap: 0.15em;
+	margin-bottom: var(--cinevault-space-2);
 }
+
+.cinevault-detail-fact-label {
+	color: var(--text-muted);
+	font-size: 0.75em;
+}
+
+.cinevault-detail-fact-value {
+	font-size: 0.9em;
+} */
 
 .cinevault-detail-overview {
-	margin-top: 0.75em;
+	margin: 0;
+	line-height: 1.6;
 }
 
-.cinevault-detail-overview p {
-	margin: 0.3em 0 0 0;
-	color: var(--text-normal);
+/* .cinevault-detail-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(200px, 260px);
+	gap: var(--cinevault-space-4);
+	padding: 0 var(--cinevault-space-4);
+} */
+
+.cinevault-detail-main,
+.cinevault-detail-sidebar {
+	min-width: 0;
 }
 
 .cinevault-detail-actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5em;
-	padding: 0 1.5em;
-	margin-top: 1.75em;
+	gap: var(--cinevault-space-2);
+	margin-top: var(--cinevault-space-3);
+	align-items: center;
+}
+
+.cinevault-detail-actions .clickable-icon {
+	border-radius: var(--radius-s);
+}
+
+.cinevault-detail-actions .clickable-icon:focus-visible,
+.cinevault-trailer-button:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 2px;
+}
+
+.cinevault-detail-delete {
+	margin-left: auto;
+}
+
+.cinevault-detail-delete:hover {
+	color: var(--text-error);
 }
 
 /* ---- Detail Modal (alternative to the Detail tab) ---- */
 
 .cinevault-detail-modal {
 	width: min(720px, 92vw);
+	max-height: 90vh;
+	overflow: hidden;
+}
+
+.cinevault-detail-modal .modal-close-button {
+	z-index: 2;
+	color: var(--text-normal);
+	background: color-mix(in srgb, var(--background-primary) 70%, transparent);
+	border-radius: 50%;
 }
 
 .cinevault-detail-modal-body {
-	max-height: 80vh;
+	padding: 0;
 	overflow-y: auto;
 }
 
