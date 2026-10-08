@@ -122,13 +122,8 @@ export class NotionImporter {
             return { tmdbId: page.tmdbId, mediaType: page.mediaType, title: page.title, year: page.year, posterPath: null, overview: "", popularity: 0 };
         }
         if (page.imdbId) {
-            const matches = await this.tmdbService.findByImdbId(page.imdbId);
-            const filtered = page.mediaType ? matches.filter((m) => m.mediaType === page.mediaType) : matches;
-            if (filtered.length === 1) return filtered[0];
-            if (filtered.length > 1 && page.year !== null) {
-                const byYear = filtered.filter((m) => m.year === page.year);
-                if (byYear.length === 1) return byYear[0];
-            }
+            const match = await this.tmdbService.findByImdbId(page.imdbId);
+            if (match && (!page.mediaType || match.mediaType === page.mediaType) && (page.year === null || match.year === page.year)) return match;
         }
         if (!page.title.trim() || page.year === null) return null;
         const results = (await this.tmdbService.search(page.title)).filter(

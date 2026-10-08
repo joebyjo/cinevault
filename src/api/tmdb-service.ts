@@ -125,20 +125,11 @@ export class TmdbService {
 	}
 
 	/** Resolves an IMDb ID through TMDB's external-ID endpoint. */
-	async findByImdbId(imdbId: string): Promise<TMDBSearchResult[]> {
+	async findByImdbId(imdbId: string): Promise<TMDBSearchResult | null> {
 		const response = await this.client.findByExternalId(imdbId, "imdb_id");
-		return [...response.movie_results, ...response.tv_results].map((item) => {
-			const movie = item.media_type === "movie";
-			return {
-				tmdbId: item.id,
-				mediaType: movie ? "movie" : "tv",
-				title: (movie ? item.title : item.name) ?? "Untitled",
-				year: yearFromDateString(movie ? item.release_date : item.first_air_date),
-				posterPath: item.poster_path,
-				overview: item.overview ?? "",
-				popularity: item.popularity ?? 0,
-			};
-		});
+		const item = response.movie_results[0] ?? response.tv_results[0];
+		if (!item || !isMovieOrTv(item)) return null;
+		return normalizeSearchItem(item);
 	}
 
 	/** Used by the Settings tab's "Test connection" button. */

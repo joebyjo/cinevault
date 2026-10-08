@@ -2,6 +2,7 @@ import { App, Modal, Notice } from "obsidian";
 import { TmdbClient } from "../api/tmdb-client";
 import { friendlyTmdbErrorMessage, TmdbService } from "../api/tmdb-service";
 import type { TMDBDetails, TMDBSearchResult } from "../api/tmdb-types";
+import { parseImdbId } from "../api/imdb";
 import { DuplicateEntryError, LibraryRepository } from "../data/library-repository";
 import { renderWatchDetailsFields, WatchDetailsFieldsController, WatchDetailsValues } from "./watch-details-fields";
 
@@ -27,6 +28,8 @@ export class AddMediaModal extends Modal {
 	private searchError: string | null = null;
 	private resultsEl: HTMLElement | null = null;
 	private selectedResultIndex = 0;
+	private imdbHint: string | null = null;
+	private searchRequestSequence = 0;
 
 	// confirm/rate screen state
 	private details: TMDBDetails | null = null;
@@ -112,7 +115,7 @@ export class AddMediaModal extends Modal {
 
 		const input = contentEl.createEl("input", { cls: "cinevault-search-input" });
 		input.type = "text";
-		input.placeholder = "Search movies and TV shows…";
+		input.placeholder = "Search title or paste an IMDb link...";
 		input.value = this.query;
 
 		input.addEventListener("input", () => {
@@ -152,6 +155,9 @@ export class AddMediaModal extends Modal {
 		if (this.searchError) {
 			container.createEl("p", { text: this.searchError, cls: "cinevault-error" });
 			return;
+		}
+		if (this.imdbHint) {
+			container.createEl("p", { text: this.imdbHint, cls: "cinevault-hint" });
 		}
 		if (!this.query.trim()) {
 			container.createEl("p", { text: "Start typing to search TMDB.", cls: "cinevault-hint" });
@@ -197,7 +203,37 @@ export class AddMediaModal extends Modal {
 	}
 
 	private async runSearch(query: string): Promise<void> {
+		const requestSequence = ++this.searchRequestSequence;
+		const imdbId = parseImdbId(query);
+		if (imdbId) {
+			this.tmdbService.cancelPendingSearch();
+			this.searching = true;
+			this.searchError = null;
+			this.imdbHint = `Matched IMDb ID ${imdbId}`;
+			this.results = [];
+			this.selectedResultIndex = 0;
+			this.renderResults();
+			try {
+				const result = await this.tmdbService.findByImdbId(imdbId);
+				if (requestSequence !== this.searchRequestSequence) return;
+				this.results = result ? [result] : [];
+				this.searchError = result ? null : `No TMDB entry found for ${imdbId}.`;
+			} catch (err) {
+				if (requestSequence !== this.searchRequestSequence) return;
+				this.searchError = friendlyTmdbErrorMessage(err);
+			} finally {
+				if (requestSequence === this.searchRequestSequence) {
+					this.searching = false;
+					this.selectedResultIndex = 0;
+					this.renderResults();
+				}
+			}
+			return;
+		}
+
+		this.imdbHint = null;
 		if (!query.trim()) {
+			this.searchRequestSequence++;
 			this.results = [];
 			this.searching = false;
 			this.searchError = null;
@@ -215,11 +251,14 @@ export class AddMediaModal extends Modal {
 		// superseded by a newer one, so there's no stale-response race to
 		// guard against here.
 		try {
-			this.results = await this.tmdbService.search(query);
+			const results = await this.tmdbService.search(query);
+			if (requestSequence !== this.searchRequestSequence) return;
+			this.results = results;
 			this.searching = false;
 			this.selectedResultIndex = 0;
 			this.renderResults();
 		} catch (err) {
+			if (requestSequence !== this.searchRequestSequence) return;
 			this.searching = false;
 			this.searchError = friendlyTmdbErrorMessage(err);
 			this.selectedResultIndex = 0;
