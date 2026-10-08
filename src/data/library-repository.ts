@@ -2,6 +2,7 @@ import type { TMDBDetails } from "../api/tmdb-types";
 import { IndexCache } from "./index-cache";
 import { isValidRating, MediaEntry, MediaType, WatchStatus } from "./models";
 import { MediaEntryDraft, VaultStore } from "./vault-store";
+import type { MetadataPatch } from "./metadata";
 import type { TFile } from "obsidian";
 
 export class DuplicateEntryError extends Error {
@@ -261,6 +262,49 @@ export class LibraryRepository {
 			watchedDate: updates.watchedDate !== undefined ? updates.watchedDate : entry.watchedDate,
 			review: updates.review !== undefined ? updates.review || null : entry.review,
 		});
+	}
+
+	async applyMetadataPatch(id: string, patch: MetadataPatch): Promise<MediaEntry> {
+		const entry = this.requireEntry(id);
+		const file = this.requireFile(id);
+		await this.vaultStore.updateMetadataFields(file, patch);
+		const next: MediaEntry = { ...entry };
+		const map: Record<string, keyof MediaEntry> = {
+			title: "title", year: "year", poster_path: "posterPath", backdrop_path: "backdropPath",
+			genres: "genres", overview: "overview", runtime: "runtime", number_of_seasons: "numberOfSeasons",
+			number_of_episodes: "numberOfEpisodes", director: "director", creators: "creators", cast: "cast",
+			trailer_key: "trailerKey", similar: "similar",
+		};
+		for (const [key, value] of Object.entries(patch)) {
+			const target = map[key];
+			if (target === "cast" && Array.isArray(value)) {
+				next.cast = value.flatMap((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).tmdb_person_id === "number" && typeof (item as Record<string, unknown>).name === "string"
+					? [{
+						tmdbPersonId: (item as Record<string, unknown>).tmdb_person_id as number,
+						name: (item as Record<string, unknown>).name as string,
+						character: String((item as Record<string, unknown>).character ?? ""),
+						profilePath: typeof (item as Record<string, unknown>).profile_path === "string" ? (item as Record<string, unknown>).profile_path as string : null,
+					}]
+					: []);
+			} else if (target === "similar" && Array.isArray(value)) {
+				next.similar = value.flatMap((item) => item && typeof item === "object" && ((item as Record<string, unknown>).media_type === "movie" || (item as Record<string, unknown>).media_type === "tv")
+					? [{
+						tmdbId: (item as Record<string, unknown>).tmdb_id as number,
+						mediaType: (item as Record<string, unknown>).media_type as "movie" | "tv",
+						title: String((item as Record<string, unknown>).title ?? ""),
+						year: ((item as Record<string, unknown>).year as number | null) ?? null,
+						posterPath: typeof (item as Record<string, unknown>).poster_path === "string" ? (item as Record<string, unknown>).poster_path as string : null,
+					}]
+					: []);
+			} else if (target) (next[target] as unknown) = value;
+		}
+		if ("original_language" in patch || "original_language_name" in patch) {
+			next.originalLanguage = {
+				iso: String(patch.original_language ?? entry.originalLanguage?.iso ?? ""),
+				displayName: String(patch.original_language_name ?? entry.originalLanguage?.displayName ?? ""),
+			};
+		}
+		return this.applyAndStore(next);
 	}
 
 	async addRewatch(

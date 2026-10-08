@@ -12,12 +12,16 @@ import { DetailModal } from "./src/ui/DetailModal";
 import { NotionImporter } from "./src/data/notion-importer";
 import { ConfirmModal } from "./src/ui/ConfirmModal";
 import type { LibraryTab } from "./src/ui/library-filters";
+import { MetadataFieldRegistry, METADATA_FIELDS, assertMetadataCompleteness } from "./src/data/metadata-registry";
+import { MetadataRefreshService, createTmdbMetadataProvider } from "./src/data/metadata-refresh-service";
 
 export default class CineVaultPlugin extends Plugin {
 	settings!: CineVaultSettings;
 	tmdbService!: TmdbService;
 	repository!: LibraryRepository;
 	vaultStore!: VaultStore;
+	metadataRegistry!: MetadataFieldRegistry;
+	metadataRefresh!: MetadataRefreshService;
 
 	async onload(): Promise<void> {
 		console.log("CineVault: loading");
@@ -30,6 +34,11 @@ export default class CineVaultPlugin extends Plugin {
 		this.vaultStore = vaultStore;
 		const indexCache = new IndexCache();
 		this.repository = new LibraryRepository(vaultStore, indexCache, () => this.settings.maxRating);
+		assertMetadataCompleteness();
+		this.metadataRegistry = new MetadataFieldRegistry();
+		this.metadataRegistry.registerAll(METADATA_FIELDS);
+		const tmdbProvider = createTmdbMetadataProvider(this.tmdbService, () => Boolean(this.settings.tmdbApiKey));
+		this.metadataRefresh = new MetadataRefreshService(this.repository, this.metadataRegistry, [tmdbProvider]);
 
 		this.addSettingTab(new CineVaultSettingTab(this.app, this));
 
@@ -246,19 +255,53 @@ export default class CineVaultPlugin extends Plugin {
 		}
 	}
 
-	async migrateLibrary(): Promise<void> {
+	private metadataRefreshRunning = false;
+	private metadataRefreshController: AbortController | null = null;
+
+	async migrateLibrary(refreshMetadata = Boolean(this.settings.tmdbApiKey)): Promise<void> {
+		if (this.metadataRefreshRunning) { new Notice("CineVault is already refreshing metadata."); return; }
 		try {
 			const report = await this.vaultStore.migrateLibrary((current, total) => {
 				new Notice(`Migrating library notes… ${current}/${total}`);
 			});
 			await this.repository.loadAll();
+			let metadataText = "";
+			if (refreshMetadata && this.settings.tmdbApiKey) {
+				this.metadataRefreshRunning = true;
+				this.metadataRefreshController = new AbortController();
+				const progressNotice = new Notice("Refreshing metadata…", 0);
+				progressNotice.noticeEl.createEl("button", { text: "Cancel" }).onclick = () => this.metadataRefreshController?.abort();
+				const metadata = await this.metadataRefresh.refreshAll({ signal: this.metadataRefreshController.signal, onProgress: (p) => progressNotice.setMessage(`Refreshing metadata ${p.current}/${p.total}…`) });
+				progressNotice.hide();
+				this.metadataRefreshController = null;
+				metadataText = ` Metadata: ${metadata.refreshed} refreshed, ${metadata.unchanged} unchanged, ${metadata.notFound} not found, ${metadata.failed} failed.`;
+			}
 			new Notice(
 				`Library migration complete: ${report.updated} updated, ${report.unchanged} unchanged, ` +
-				`${report.skipped} skipped, ${report.failed.length} failed.`
+				`${report.skipped} skipped, ${report.failed.length} failed.` + metadataText
 			);
 		} catch (err) {
 			console.error("CineVault: library migration failed.", err);
 			new Notice("CineVault could not migrate the library. Check the developer console for details.");
-		}
+		} finally { this.metadataRefreshRunning = false; }
+	}
+
+	async previewMetadataRefresh(): Promise<void> {
+		if (!this.settings.tmdbApiKey) { new Notice("Set a TMDB API key in CineVault settings first."); return; }
+		if (this.metadataRefreshRunning) { new Notice("CineVault is already refreshing metadata."); return; }
+		this.metadataRefreshRunning = true;
+		try {
+			await this.repository.loadAll();
+			this.metadataRefreshController = new AbortController();
+			const progressNotice = new Notice("Previewing metadata…", 0);
+			progressNotice.noticeEl.createEl("button", { text: "Cancel" }).onclick = () => this.metadataRefreshController?.abort();
+			const report = await this.metadataRefresh.refreshAll({ dryRun: true, signal: this.metadataRefreshController.signal, onProgress: (p) => progressNotice.setMessage(`Previewing metadata ${p.current}/${p.total}…`) });
+			progressNotice.hide();
+			this.metadataRefreshController = null;
+			new Notice(`Metadata preview: ${report.refreshed} entries would change; ${report.unchanged} unchanged.`);
+		} catch (err) {
+			console.error("CineVault: metadata preview failed.", err);
+			new Notice("CineVault could not preview metadata changes.");
+		} finally { this.metadataRefreshRunning = false; }
 	}
 }

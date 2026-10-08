@@ -107,6 +107,9 @@
 	aspect-ratio: 2 / 3;
 	border-radius: var(--radius-s);
 	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	background: var(--background-modifier-border);
 }
 

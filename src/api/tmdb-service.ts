@@ -108,10 +108,16 @@ export class TmdbService {
 	}
 
 	/** Fetches (and caches, for DETAILS_CACHE_TTL_MS) full details for one title. */
-	async getDetails(tmdbId: number, mediaType: TmdbMediaKind): Promise<TMDBDetails> {
+	async getDetails(
+		tmdbId: number,
+		mediaType: TmdbMediaKind,
+		options: { force?: boolean; signal?: AbortSignal } | boolean = {}
+	): Promise<TMDBDetails> {
+		const requestOptions = typeof options === "boolean" ? { force: options } : options;
+		if (requestOptions.signal?.aborted) throw requestOptions.signal.reason ?? new DOMException("Aborted", "AbortError");
 		const cacheKey = `${mediaType}-${tmdbId}`;
 		const cached = this.detailsCache.get(cacheKey);
-		if (cached && Date.now() - cached.fetchedAt < DETAILS_CACHE_TTL_MS) {
+		if (!requestOptions.force && cached && Date.now() - cached.fetchedAt < DETAILS_CACHE_TTL_MS) {
 			return cached.details;
 		}
 
@@ -120,6 +126,7 @@ export class TmdbService {
 				? normalizeMovieDetails(await this.client.getMovieDetails(tmdbId))
 				: normalizeTvDetails(await this.client.getTvDetails(tmdbId));
 
+		if (requestOptions.signal?.aborted) throw requestOptions.signal.reason ?? new DOMException("Aborted", "AbortError");
 		this.detailsCache.set(cacheKey, { fetchedAt: Date.now(), details });
 		return details;
 	}

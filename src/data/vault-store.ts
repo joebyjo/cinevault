@@ -2,6 +2,7 @@ import { App, getFrontMatterInfo, TFile, TFolder } from "obsidian";
 import { DEFAULT_MAX_RATING, isValidRating, LibraryMigrationReport, MediaEntry, MediaType, WatchStatus } from "./models";
 import type { TMDBCastMember, TMDBSimilarTitle } from "../api/tmdb-types";
 import type { CineVaultSettings } from "../settings/settings";
+import type { MetadataPatch } from "./metadata";
 
 const SCHEMA_VERSION = 1;
 
@@ -212,6 +213,18 @@ export class VaultStore {
 
 	async updateFrontmatter(file: TFile, mutate: (fm: Record<string, unknown>) => void): Promise<void> {
 		await this.app.fileManager.processFrontMatter(file, mutate);
+	}
+
+	/** Applies provider-owned fields only; unknown, identity, and user fields are ignored. */
+	async updateMetadataFields(file: TFile, patch: MetadataPatch): Promise<void> {
+		const allowed = new Set(["title", "year", "poster_path", "backdrop_path", "genres", "overview", "runtime", "number_of_seasons", "number_of_episodes", "director", "creators", "cast", "original_language", "original_language_name", "trailer_key", "similar"]);
+		const safePatch = Object.fromEntries(Object.entries(patch).filter(([key]) => allowed.has(key)));
+		if (!Object.keys(safePatch).length) return;
+		await this.app.fileManager.processFrontMatter(file, (fm) => {
+			for (const [key, value] of Object.entries(safePatch)) {
+				fm[key] = value;
+			}
+		});
 	}
 
 	async updateReview(file: TFile, review: string): Promise<void> {

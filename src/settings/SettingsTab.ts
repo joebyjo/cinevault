@@ -25,6 +25,7 @@ export class CineVaultSettingTab extends PluginSettingTab {
 
 		containerEl.createEl("h3", { text: "Integrations" });
 
+		let refreshMetadataEnabled = Boolean(this.plugin.settings.tmdbApiKey);
 		new Setting(containerEl)
 			.setName("TMDB API key")
 			.setDesc(
@@ -71,9 +72,19 @@ export class CineVaultSettingTab extends PluginSettingTab {
 					"Migrate full library?",
 					"This updates every recognizable CineVault note. Unknown frontmatter, reviews, and watch logs are preserved.",
 					"Migrate library",
-					() => this.plugin.migrateLibrary()
+					() => this.plugin.migrateLibrary(refreshMetadataEnabled)
 				).open();
 			}));
+
+		new Setting(containerEl)
+			.setName("Also refresh metadata from TMDB")
+			.setDesc(this.plugin.settings.tmdbApiKey ? "Refresh TMDB-owned fields after schema migration." : "Set a TMDB API key to enable metadata refresh.")
+			.addToggle((toggle) => toggle.setValue(refreshMetadataEnabled).setDisabled(!this.plugin.settings.tmdbApiKey).onChange((value) => { refreshMetadataEnabled = value; }));
+
+		new Setting(containerEl)
+			.setName("Preview metadata changes")
+			.setDesc("Fetch TMDB data and report changes without writing notes.")
+			.addButton((button) => button.setButtonText("Preview…").onClick(() => void this.plugin.previewMetadataRefresh()));
 
 		new Setting(containerEl)
 			.setName("Notion integration token")
