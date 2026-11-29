@@ -465,7 +465,7 @@ function yamlScalar(value: unknown): string {
 	return yamlString(String(value));
 }
 
-function parseCast(value: unknown): TMDBCastMember[] {
+export function parseCast(value: unknown): TMDBCastMember[] {
 	if (!Array.isArray(value)) return [];
 	return value.flatMap((item) => {
 		if (!item || typeof item !== "object") return [];
@@ -478,7 +478,7 @@ function parseCast(value: unknown): TMDBCastMember[] {
 	});
 }
 
-function parseSimilar(value: unknown): TMDBSimilarTitle[] {
+export function parseSimilar(value: unknown): TMDBSimilarTitle[] {
 	if (!Array.isArray(value)) return [];
 	return value.flatMap((item) => {
 		if (!item || typeof item !== "object") return [];

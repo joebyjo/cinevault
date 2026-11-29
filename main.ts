@@ -268,12 +268,7 @@ export default class CineVaultPlugin extends Plugin {
 			let metadataText = "";
 			if (refreshMetadata && this.settings.tmdbApiKey) {
 				this.metadataRefreshRunning = true;
-				this.metadataRefreshController = new AbortController();
-				const progressNotice = new Notice("Refreshing metadata…", 0);
-				progressNotice.noticeEl.createEl("button", { text: "Cancel" }).onclick = () => this.metadataRefreshController?.abort();
-				const metadata = await this.metadataRefresh.refreshAll({ signal: this.metadataRefreshController.signal, onProgress: (p) => progressNotice.setMessage(`Refreshing metadata ${p.current}/${p.total}…`) });
-				progressNotice.hide();
-				this.metadataRefreshController = null;
+				const metadata = await this.runMetadataRefresh("Refreshing metadata", false);
 				metadataText = ` Metadata: ${metadata.refreshed} refreshed, ${metadata.unchanged} unchanged, ${metadata.notFound} not found, ${metadata.failed} failed.`;
 			}
 			new Notice(
@@ -286,18 +281,26 @@ export default class CineVaultPlugin extends Plugin {
 		} finally { this.metadataRefreshRunning = false; }
 	}
 
+	/** Runs a library-wide refresh behind a cancellable progress notice that is always dismissed. */
+	private async runMetadataRefresh(label: string, dryRun: boolean) {
+		this.metadataRefreshController = new AbortController();
+		const progressNotice = new Notice(`${label}…`, 0);
+		progressNotice.noticeEl.createEl("button", { text: "Cancel" }).onclick = () => this.metadataRefreshController?.abort();
+		try {
+			return await this.metadataRefresh.refreshAll({ dryRun, signal: this.metadataRefreshController.signal, onProgress: (p) => progressNotice.setMessage(`${label} ${p.current}/${p.total}…`) });
+		} finally {
+			progressNotice.hide();
+			this.metadataRefreshController = null;
+		}
+	}
+
 	async previewMetadataRefresh(): Promise<void> {
 		if (!this.settings.tmdbApiKey) { new Notice("Set a TMDB API key in CineVault settings first."); return; }
 		if (this.metadataRefreshRunning) { new Notice("CineVault is already refreshing metadata."); return; }
 		this.metadataRefreshRunning = true;
 		try {
 			await this.repository.loadAll();
-			this.metadataRefreshController = new AbortController();
-			const progressNotice = new Notice("Previewing metadata…", 0);
-			progressNotice.noticeEl.createEl("button", { text: "Cancel" }).onclick = () => this.metadataRefreshController?.abort();
-			const report = await this.metadataRefresh.refreshAll({ dryRun: true, signal: this.metadataRefreshController.signal, onProgress: (p) => progressNotice.setMessage(`Previewing metadata ${p.current}/${p.total}…`) });
-			progressNotice.hide();
-			this.metadataRefreshController = null;
+			const report = await this.runMetadataRefresh("Previewing metadata", true);
 			new Notice(`Metadata preview: ${report.refreshed} entries would change; ${report.unchanged} unchanged.`);
 		} catch (err) {
 			console.error("CineVault: metadata preview failed.", err);

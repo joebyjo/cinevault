@@ -38,21 +38,30 @@ export class MetadataRefreshService {
 		const entries = this.repository.getAll();
 		const report: RefreshReport = { total: entries.length, refreshed: 0, unchanged: 0, skipped: 0, failed: 0, notFound: 0, cancelled: false, dryRun: options.dryRun ?? false, perField: {}, failures: [] };
 		let cursor = 0; let completed = 0;
+		// An auth failure aborts this internal signal so sibling workers stop fetching and never write.
+		const internal = new AbortController();
+		const onExternalAbort = () => internal.abort();
+		options.signal?.addEventListener("abort", onExternalAbort);
+		let fatal: unknown = null;
+		const runOptions = { ...options, signal: internal.signal };
 		const worker = async () => {
 			while (true) {
-				if (options.signal?.aborted) { report.cancelled = true; return; }
+				if (fatal) return;
+				if (internal.signal.aborted) { report.cancelled = true; return; }
 				const entry = entries[cursor++]; if (!entry) return;
 				try {
-					const result = await this.processEntry(entry, options, completed, entries.length);
+					const result = await this.processEntry(entry, runOptions, completed, entries.length);
 					if (result.skipped) report.skipped++; else if (result.notFound) report.notFound++; else if (result.error) { report.failed++; report.failures.push({ entryId: entry.id, title: entry.title, reason: result.error }); } else if (result.changed) { report.refreshed++; result.changedFields.forEach((id) => report.perField[id] = (report.perField[id] ?? 0) + 1); } else report.unchanged++;
 				} catch (error) {
-					if (error instanceof TmdbAuthError || error instanceof TmdbMissingKeyError) throw error;
+					if (error instanceof TmdbAuthError || error instanceof TmdbMissingKeyError) { fatal ??= error; internal.abort(); return; }
+					if (fatal) return;
 					report.failed++; report.failures.push({ entryId: entry.id, title: entry.title, reason: error instanceof Error ? error.message : String(error) });
 				} finally { completed++; options.onProgress?.({ current: completed, total: entries.length, entryId: entry.id, title: entry.title }); }
 			}
 		};
 		try { await Promise.all(Array.from({ length: Math.min(CONCURRENCY, entries.length) }, worker)); }
-		catch (error) { if (error instanceof TmdbAuthError || error instanceof TmdbMissingKeyError) throw error; report.failed++; }
+		finally { options.signal?.removeEventListener("abort", onExternalAbort); }
+		if (fatal) throw fatal;
 		return report;
 	}
 
@@ -69,7 +78,7 @@ export class MetadataRefreshService {
 		} catch (error) { if (error instanceof TmdbAuthError || error instanceof TmdbMissingKeyError) throw error; return { entryId: entry.id, changed: false, changedFields: [], error: error instanceof Error ? error.message : String(error) }; }
 		const selected = this.fields.getAll().filter((field) => !options.fields || options.fields.includes(field.id));
 		const { patch, changed } = diffMetadata(selected, entry, payload!, options.missingDataPolicy ?? "keep");
-		if (changed.length && !options.dryRun) await this.repository.applyMetadataPatch(entry.id, patch as MetadataPatch);
+		if (changed.length && !options.dryRun && !options.signal?.aborted) await this.repository.applyMetadataPatch(entry.id, patch as MetadataPatch);
 		return { entryId: entry.id, changed: changed.length > 0, changedFields: changed };
 	}
 }
