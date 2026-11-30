@@ -1,4 +1,4 @@
-import { App, Notice, PluginSettingTab, Setting } from "obsidian";
+import { App, ButtonComponent, Notice, PluginSettingTab, Setting } from "obsidian";
 import type CineVaultPlugin from "../../main";
 import { DEFAULT_SETTINGS } from "./settings";
 import { isValidMaxRating, MAX_MAX_RATING, MIN_MAX_RATING } from "../data/models";
@@ -16,24 +16,33 @@ export class CineVaultSettingTab extends PluginSettingTab {
 	display(): void {
 		const { containerEl } = this;
 		containerEl.empty();
+		containerEl.addClass("cinevault-settings");
 
-		// containerEl.createEl("h2", { text: "CineVault" });
+		this.renderGettingStarted(containerEl);
+		this.renderDisplay(containerEl);
+		this.renderStorage(containerEl);
+		this.renderMetadata(containerEl);
+		this.renderImportExport(containerEl);
+		this.renderMaintenance(containerEl);
 
-		// ─────────────────────────────────────────────
-		// Integrations
-		// ─────────────────────────────────────────────
+		containerEl.createEl("p", {
+			text: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+			cls: "setting-item-description cinevault-settings-footer",
+		});
+	}
 
-		containerEl.createEl("h3", { text: "Integrations" });
+	private section(containerEl: HTMLElement, name: string, desc: string): void {
+		new Setting(containerEl).setName(name).setDesc(desc).setHeading();
+	}
 
-		let refreshMetadataEnabled = Boolean(this.plugin.settings.tmdbApiKey);
-		new Setting(containerEl)
+	private renderGettingStarted(containerEl: HTMLElement): void {
+		this.section(containerEl, "Getting started", "The one thing CineVault needs to work.");
+
+		const keySetting = new Setting(containerEl)
 			.setName("TMDB API key")
-			.setDesc(
-				"Required for searching and fetching movie/TV metadata. Get a free key at themoviedb.org/settings/api. "
-			)
+			.setDesc("Needed for search and metadata. Get a free key at themoviedb.org/settings/api.")
 			.addText((text) => {
 				text.inputEl.type = "password";
-				text.inputEl.style.width = "24em";
 				text
 					.setPlaceholder("Paste your TMDB API key")
 					.setValue(this.plugin.settings.tmdbApiKey)
@@ -45,159 +54,38 @@ export class CineVaultSettingTab extends PluginSettingTab {
 			.addButton((button) => {
 				button.setButtonText("Test connection").onClick(async () => {
 					button.setDisabled(true).setButtonText("Testing…");
-
 					const result = await this.plugin.tmdbService.testApiKey();
-
 					button.setDisabled(false).setButtonText("Test connection");
-
-					new Notice(
-						result.ok
-							? "Connected to TMDB successfully."
-							: result.message
-					);
+					status.setText(result.ok ? "✓ Connected to TMDB." : `✗ ${result.message}`);
+					status.toggleClass("is-ok", result.ok);
+					status.toggleClass("is-error", !result.ok);
 				});
 			});
+		const status = keySetting.descEl.createDiv({ cls: "cinevault-settings-status" });
+	}
+
+	private renderDisplay(containerEl: HTMLElement): void {
+		this.section(containerEl, "Display", "How your library looks and behaves.");
 
 		new Setting(containerEl)
-			.setName("Import from Notion")
-			.setDesc("Import entries from the configured Notion database. Existing library entries are left unchanged.")
-			.addButton((button) => button.setButtonText("Import").onClick(() => void this.plugin.importFromNotion()));
-
-		new Setting(containerEl)
-			.setName("Migrate full library")
-			.setDesc("Update all CineVault notes to the current format without removing custom frontmatter or marked note content.")
-			.addButton((button) => button.setButtonText("Migrate…").setWarning().onClick(() => {
-				new ConfirmModal(
-					this.app,
-					"Migrate full library?",
-					"This updates every recognizable CineVault note. Unknown frontmatter, reviews, and watch logs are preserved.",
-					"Migrate library",
-					() => this.plugin.migrateLibrary(refreshMetadataEnabled)
-				).open();
-			}));
-
-		new Setting(containerEl)
-			.setName("Also refresh metadata from TMDB")
-			.setDesc(this.plugin.settings.tmdbApiKey ? "Refresh TMDB-owned fields after schema migration." : "Set a TMDB API key to enable metadata refresh.")
-			.addToggle((toggle) => toggle.setValue(refreshMetadataEnabled).setDisabled(!this.plugin.settings.tmdbApiKey).onChange((value) => { refreshMetadataEnabled = value; }));
-
-		new Setting(containerEl)
-			.setName("Preview metadata changes")
-			.setDesc("Fetch TMDB data and report changes without writing notes.")
-			.addButton((button) => button.setButtonText("Preview…").onClick(() => void this.plugin.previewMetadataRefresh()));
-
-		new Setting(containerEl)
-			.setName("Notion integration token")
-			.setDesc(
-				"Optional secret used by the Notion import button. It stays in this plugin's settings."
-			)
-			.addText((text) => {
-				text.inputEl.type = "password";
-				text.inputEl.style.width = "24em";
-				text
-					.setPlaceholder("Paste your Notion token")
-					.setValue(this.plugin.settings.notionApiToken)
+			.setName("Open details in")
+			.setDesc("What happens when you click a poster.")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOption("tab", "New tab")
+					.addOption("modal", "Pop-up")
+					.setValue(this.plugin.settings.detailViewMode)
 					.onChange(async (value) => {
-						this.plugin.settings.notionApiToken = value.trim();
-						await this.plugin.saveSettings();
-					});
-			});
-
-		new Setting(containerEl)
-			.setName("Notion database ID")
-			.setDesc(
-				"The ID of the Notion database containing your movie and TV entries."
-			)
-			.addText((text) => {
-				text
-					.setPlaceholder("Notion database ID")
-					.setValue(this.plugin.settings.notionDatabaseId)
-					.onChange(async (value) => {
-						this.plugin.settings.notionDatabaseId = value.trim();
-						await this.plugin.saveSettings();
-					});
-			});
-
-
-
-		// ─────────────────────────────────────────────
-		// Library
-		// ─────────────────────────────────────────────
-
-		containerEl.createEl("h3", { text: "Library" });
-
-		new Setting(containerEl)
-			.setName("Library folder")
-			.setDesc(
-				"Where your movie and TV notes live in the vault. Created automatically the first time you add something."
-			)
-			.addText((text) =>
-				text
-					.setPlaceholder(DEFAULT_SETTINGS.libraryRootFolder)
-					.setValue(this.plugin.settings.libraryRootFolder)
-					.onChange(async (value) => {
-						this.plugin.settings.libraryRootFolder =
-							value.trim() || DEFAULT_SETTINGS.libraryRootFolder;
+						this.plugin.settings.detailViewMode = value === "modal" ? "modal" : "tab";
 						await this.plugin.saveSettings();
 					})
 			);
 
 		new Setting(containerEl)
-			.setName("Organize into Movies / TV Shows subfolders")
-			.setDesc(
-				'When on, notes are split into "Movies" and "TV Shows" (or your custom names below) subfolders ' +
-				"inside your library folder. When off, everything is stored directly in the library folder."
-			)
-			.addToggle((toggle) =>
-				toggle.setValue(this.plugin.settings.organizeSubfolders).onChange(async (value) => {
-					this.plugin.settings.organizeSubfolders = value;
-					await this.plugin.saveSettings();
-					this.display(); // redraw to show/hide the folder-name fields below
-				})
-			);
-
-		if (this.plugin.settings.organizeSubfolders) {
-			const folderNameDesc =
-				"Changing this only affects notes created from now on — existing notes stay exactly where they are " +
-				"and are still found correctly, since CineVault reads its whole library folder regardless of subfolder names.";
-
-			new Setting(containerEl)
-				.setName("Movies folder name")
-				.setDesc(folderNameDesc)
-				.addText((text) =>
-					text
-						.setPlaceholder(DEFAULT_SETTINGS.moviesFolderName)
-						.setValue(this.plugin.settings.moviesFolderName)
-						.onChange(async (value) => {
-							await this.saveFolderName(text.inputEl, value, "moviesFolderName");
-						})
-				);
-
-			new Setting(containerEl)
-				.setName("TV Shows folder name")
-				.setDesc(folderNameDesc)
-				.addText((text) =>
-					text
-						.setPlaceholder(DEFAULT_SETTINGS.tvShowsFolderName)
-						.setValue(this.plugin.settings.tvShowsFolderName)
-						.onChange(async (value) => {
-							await this.saveFolderName(text.inputEl, value, "tvShowsFolderName");
-						})
-				);
-		}
-
-		// ─────────────────────────────────────────────
-		// Ratings
-		// ─────────────────────────────────────────────
-
-		containerEl.createEl("h3", { text: "Ratings" });
-
-		new Setting(containerEl)
 			.setName("Maximum rating")
 			.setDesc(
-				`The top of your rating scale — always in 0.5 steps from 0.5 up to this (between ${MIN_MAX_RATING} and ${MAX_MAX_RATING}). ` +
-				"Changing this only affects ratings you create or edit from now on: existing ratings keep the scale " +
-				"they were originally recorded under and are shown that way (e.g. \u2605 4.5/5 next to \u2605 8/10), never rescaled automatically."
+				`Top of your rating scale, in 0.5 steps (${MIN_MAX_RATING}–${MAX_MAX_RATING}). ` +
+				"Only affects new ratings. Existing ratings keep their scale."
 			)
 			.addText((text) => {
 				text.inputEl.type = "number";
@@ -207,9 +95,7 @@ export class CineVaultSettingTab extends PluginSettingTab {
 				text.setValue(String(this.plugin.settings.maxRating)).onChange(async (value) => {
 					const parsed = Number(value);
 					if (!isValidMaxRating(parsed)) {
-						new Notice(
-							`Maximum rating must be a multiple of 0.5 between ${MIN_MAX_RATING} and ${MAX_MAX_RATING}.`
-						);
+						new Notice(`Maximum rating must be a multiple of 0.5 between ${MIN_MAX_RATING} and ${MAX_MAX_RATING}.`);
 						text.setValue(String(this.plugin.settings.maxRating));
 						return;
 					}
@@ -217,45 +103,142 @@ export class CineVaultSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				});
 			});
+	}
+
+	private renderStorage(containerEl: HTMLElement): void {
+		this.section(containerEl, "Library storage", "Where notes are saved. Changes only apply to new notes.");
 
 		new Setting(containerEl)
-			.setName("Detail view mode")
-			.setDesc("How clicking a poster opens its details.")
-			.addDropdown((dropdown) =>
-				dropdown
-					.addOption("tab", "Workspace tab")
-					.addOption("modal", "Modal")
-					.setValue(this.plugin.settings.detailViewMode)
+			.setName("Library folder")
+			.setDesc("Created automatically the first time you add something.")
+			.addText((text) =>
+				text
+					.setPlaceholder(DEFAULT_SETTINGS.libraryRootFolder)
+					.setValue(this.plugin.settings.libraryRootFolder)
 					.onChange(async (value) => {
-						this.plugin.settings.detailViewMode = value === "modal" ? "modal" : "tab";
+						this.plugin.settings.libraryRootFolder = value.trim() || DEFAULT_SETTINGS.libraryRootFolder;
 						await this.plugin.saveSettings();
 					})
 			);
 
-		// ─────────────────────────────────────────────
-		// About
-		// ─────────────────────────────────────────────
+		new Setting(containerEl)
+			.setName("Split movies and TV")
+			.setDesc("Store movies and TV shows in separate subfolders inside the library folder.")
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.settings.organizeSubfolders).onChange(async (value) => {
+					this.plugin.settings.organizeSubfolders = value;
+					await this.plugin.saveSettings();
+					this.display(); // show/hide the folder-name fields
+				})
+			);
 
-		// containerEl.createEl("h3", { text: "About" });
-
-		containerEl.createEl("p", {
-			text: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
-			cls: "setting-item-description",
-		});
+		if (!this.plugin.settings.organizeSubfolders) return;
+		const folderNameDesc = "Existing notes stay where they are and are still found.";
+		for (const [key, name] of [["moviesFolderName", "Movies folder"], ["tvShowsFolderName", "TV shows folder"]] as const) {
+			new Setting(containerEl)
+				.setName(name)
+				.setDesc(folderNameDesc)
+				.setClass("cinevault-settings-nested")
+				.addText((text) =>
+					text
+						.setPlaceholder(DEFAULT_SETTINGS[key])
+						.setValue(this.plugin.settings[key])
+						.onChange(async (value) => this.saveFolderName(text.inputEl, value, key))
+				);
+		}
 	}
 
-	/**
-	 * Sanitizes a folder-name field's input, saves it, and reflects
-	 * the sanitized value back into the UI when necessary.
-	 */
+	private renderMetadata(containerEl: HTMLElement): void {
+		this.section(containerEl, "Metadata", "Movie and TV data fetched from TMDB.");
+
+		new Setting(containerEl)
+			.setName("Preview metadata changes")
+			.setDesc("Shows what a refresh would change, without editing notes.")
+			.addButton((button) => button.setButtonText("Preview…").onClick(() => void this.plugin.refreshLibraryMetadata(true)));
+
+		new Setting(containerEl)
+			.setName("Refresh all metadata")
+			.setDesc("Fetches TMDB data for every title. Your ratings, dates and notes are never touched.")
+			.addButton((button) => button.setButtonText("Refresh…").setWarning().onClick(() => {
+				this.confirm("Refresh all metadata?", `This fetches TMDB data for ${this.entryCount()} and updates changed fields.`, "Refresh", () => void this.plugin.refreshLibraryMetadata(false));
+			}));
+	}
+
+	private renderImportExport(containerEl: HTMLElement): void {
+		this.section(containerEl, "Import & export", "Bring entries in from other apps.");
+
+		const notion = containerEl.createEl("details", { cls: "cinevault-settings-group" });
+		notion.createEl("summary", { text: "Notion" });
+
+		let importButton: ButtonComponent | null = null;
+		const updateImportButton = () =>
+			importButton?.setDisabled(!this.plugin.settings.notionApiToken || !this.plugin.settings.notionDatabaseId);
+
+		new Setting(notion)
+			.setName("Integration token")
+			.setDesc("Stays in this plugin's settings.")
+			.addText((text) => {
+				text.inputEl.type = "password";
+				text
+					.setPlaceholder("Paste your Notion token")
+					.setValue(this.plugin.settings.notionApiToken)
+					.onChange(async (value) => {
+						this.plugin.settings.notionApiToken = value.trim();
+						await this.plugin.saveSettings();
+						updateImportButton();
+					});
+			});
+
+		new Setting(notion)
+			.setName("Database ID")
+			.setDesc("The Notion database containing your movie and TV entries.")
+			.addText((text) =>
+				text
+					.setPlaceholder("Notion database ID")
+					.setValue(this.plugin.settings.notionDatabaseId)
+					.onChange(async (value) => {
+						this.plugin.settings.notionDatabaseId = value.trim();
+						await this.plugin.saveSettings();
+						updateImportButton();
+					})
+			);
+
+		new Setting(notion)
+			.setName("Import from Notion")
+			.setDesc("Titles already in your library are left unchanged.")
+			.addButton((button) => {
+				importButton = button.setButtonText("Import").onClick(() => void this.plugin.importFromNotion());
+				updateImportButton();
+			});
+	}
+
+	private renderMaintenance(containerEl: HTMLElement): void {
+		this.section(containerEl, "Maintenance", "Library-wide jobs. You rarely need these.");
+
+		new Setting(containerEl)
+			.setName("Update notes to latest format")
+			.setDesc("Updates old notes to the current format. Custom frontmatter, reviews and watch logs are kept.")
+			.addButton((button) => button.setButtonText("Update…").setWarning().onClick(() => {
+				this.confirm("Update notes to latest format?", `This updates ${this.entryCount()} to the current format.`, "Update notes", () => this.plugin.migrateLibrary());
+			}));
+	}
+
+	private entryCount(): string {
+		const n = this.plugin.repository.getAll().length;
+		return `${n} ${n === 1 ? "note" : "notes"}`;
+	}
+
+	private confirm(title: string, message: string, label: string, onConfirm: () => void | Promise<void>): void {
+		new ConfirmModal(this.app, title, message, label, onConfirm).open();
+	}
+
+	/** Sanitizes a folder-name field's input, saves it, and reflects the sanitized value back into the UI. */
 	private async saveFolderName(
 		inputEl: HTMLInputElement,
 		rawValue: string,
 		key: "moviesFolderName" | "tvShowsFolderName"
 	): Promise<void> {
-		const fallback = DEFAULT_SETTINGS[key];
-		const sanitized = sanitizePathSegment(rawValue, fallback);
-
+		const sanitized = sanitizePathSegment(rawValue, DEFAULT_SETTINGS[key]);
 		this.plugin.settings[key] = sanitized;
 		await this.plugin.saveSettings();
 
@@ -265,7 +248,7 @@ export class CineVaultSettingTab extends PluginSettingTab {
 		}
 
 		if (this.plugin.settings.moviesFolderName === this.plugin.settings.tvShowsFolderName) {
-			new Notice("Movies and TV Shows folder names are the same — they'll share one folder.");
+			new Notice("Movies and TV shows folder names are the same — they'll share one folder.");
 		}
 	}
 }

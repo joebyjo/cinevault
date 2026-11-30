@@ -764,3 +764,32 @@
 		margin-top: var(--cinevault-space-2);
 	}
 }
+
+/* ── Settings ── */
+/* Space between sections, none above the first. */
+.cinevault-settings .setting-item-heading { margin-top: 2.25em; padding-bottom: 0.5em; }
+.cinevault-settings .setting-item-heading:first-child { margin-top: 0; }
+.cinevault-settings .setting-item-heading .setting-item-description { margin-top: 0.2em; }
+
+.cinevault-settings-status { margin-top: 0.4em; font-size: var(--font-ui-smaller); }
+.cinevault-settings-status:empty { display: none; }
+.cinevault-settings-status.is-ok { color: var(--text-success); }
+.cinevault-settings-status.is-error { color: var(--text-error); }
+
+/* Child settings: indented, sharing the parent's divider. */
+.cinevault-settings-nested { padding-left: var(--size-4-6); border-top: none; padding-top: 0.25em; }
+
+/* Collapsible group (e.g. Notion), styled to match a setting row. */
+.cinevault-settings-group { border-top: 1px solid var(--background-modifier-border); }
+.cinevault-settings-group > summary {
+	padding: 0.75em 0;
+	cursor: pointer;
+	font-size: var(--font-ui-medium);
+	color: var(--text-normal);
+}
+.cinevault-settings-group > summary:hover { color: var(--text-accent); }
+.cinevault-settings-group[open] > summary { padding-bottom: 0.25em; }
+.cinevault-settings-group > .setting-item { padding-left: var(--size-4-6); }
+.cinevault-settings-group > .setting-item:first-of-type { border-top: none; }
+
+.cinevault-settings-footer { margin-top: 2.5em; text-align: center; }

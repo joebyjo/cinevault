@@ -258,27 +258,20 @@ export default class CineVaultPlugin extends Plugin {
 	private metadataRefreshRunning = false;
 	private metadataRefreshController: AbortController | null = null;
 
-	async migrateLibrary(refreshMetadata = Boolean(this.settings.tmdbApiKey)): Promise<void> {
-		if (this.metadataRefreshRunning) { new Notice("CineVault is already refreshing metadata."); return; }
+	async migrateLibrary(): Promise<void> {
 		try {
 			const report = await this.vaultStore.migrateLibrary((current, total) => {
 				new Notice(`Migrating library notes… ${current}/${total}`);
 			});
 			await this.repository.loadAll();
-			let metadataText = "";
-			if (refreshMetadata && this.settings.tmdbApiKey) {
-				this.metadataRefreshRunning = true;
-				const metadata = await this.runMetadataRefresh("Refreshing metadata", false);
-				metadataText = ` Metadata: ${metadata.refreshed} refreshed, ${metadata.unchanged} unchanged, ${metadata.notFound} not found, ${metadata.failed} failed.`;
-			}
 			new Notice(
 				`Library migration complete: ${report.updated} updated, ${report.unchanged} unchanged, ` +
-				`${report.skipped} skipped, ${report.failed.length} failed.` + metadataText
+				`${report.skipped} skipped, ${report.failed.length} failed.`
 			);
 		} catch (err) {
 			console.error("CineVault: library migration failed.", err);
 			new Notice("CineVault could not migrate the library. Check the developer console for details.");
-		} finally { this.metadataRefreshRunning = false; }
+		}
 	}
 
 	/** Runs a library-wide refresh behind a cancellable progress notice that is always dismissed. */
@@ -294,17 +287,20 @@ export default class CineVaultPlugin extends Plugin {
 		}
 	}
 
-	async previewMetadataRefresh(): Promise<void> {
+	/** Refreshes TMDB metadata for the whole library; with dryRun, only reports what would change. */
+	async refreshLibraryMetadata(dryRun: boolean): Promise<void> {
 		if (!this.settings.tmdbApiKey) { new Notice("Set a TMDB API key in CineVault settings first."); return; }
 		if (this.metadataRefreshRunning) { new Notice("CineVault is already refreshing metadata."); return; }
 		this.metadataRefreshRunning = true;
 		try {
 			await this.repository.loadAll();
-			const report = await this.runMetadataRefresh("Previewing metadata", true);
-			new Notice(`Metadata preview: ${report.refreshed} entries would change; ${report.unchanged} unchanged.`);
+			const r = await this.runMetadataRefresh(dryRun ? "Previewing metadata" : "Refreshing metadata", dryRun);
+			new Notice(dryRun
+				? `Metadata preview: ${r.refreshed} entries would change; ${r.unchanged} unchanged.`
+				: `Metadata refresh: ${r.refreshed} refreshed, ${r.unchanged} unchanged, ${r.notFound} not found, ${r.failed} failed.`);
 		} catch (err) {
-			console.error("CineVault: metadata preview failed.", err);
-			new Notice("CineVault could not preview metadata changes.");
+			console.error("CineVault: metadata refresh failed.", err);
+			new Notice(`CineVault could not ${dryRun ? "preview" : "refresh"} metadata. Check the developer console for details.`);
 		} finally { this.metadataRefreshRunning = false; }
 	}
 }
