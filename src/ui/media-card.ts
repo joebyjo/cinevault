@@ -42,9 +42,40 @@ export function renderMediaCard(container: HTMLElement, entry: MediaEntry, onCli
 	infoEl.createDiv({ text: entry.year ? String(entry.year) : "", cls: "cinevault-card-year" });
 	infoEl.createDiv({ text: metaLineFor(entry), cls: "cinevault-card-meta" });
 
-	const activate = () => onClick(entry);
-	card.addEventListener("click", activate);
-	card.addEventListener("keydown", (evt) => {
+	makeActivatable(card, () => onClick(entry));
+}
+
+/** Compact list-view row: thumbnail, title/year, type and genres, rating/watched. */
+export function renderMediaRow(container: HTMLElement, entry: MediaEntry, onClick: (entry: MediaEntry) => void): void {
+	const row = container.createDiv({ cls: "cinevault-row", attr: { role: "button", tabindex: "0" } });
+
+	const thumb = row.createDiv({ cls: "cinevault-row-poster" });
+	const posterUrl = TmdbClient.imageUrl(entry.posterPath, "w92");
+	if (posterUrl) {
+		const img = thumb.createEl("img");
+		img.src = posterUrl;
+		img.loading = "lazy";
+		img.alt = "";
+	} else {
+		thumb.createDiv({ cls: "cinevault-poster-placeholder", text: "🎬" });
+	}
+
+	const main = row.createDiv({ cls: "cinevault-row-main" });
+	const titleLine = main.createDiv({ cls: "cinevault-row-title" });
+	titleLine.createSpan({ text: entry.title });
+	if (entry.year) titleLine.createSpan({ text: ` (${entry.year})`, cls: "cinevault-row-year" });
+	const sub = main.createDiv({ cls: "cinevault-row-sub" });
+	sub.createSpan({ text: entry.mediaType === "tv" ? "TV" : "Movie", cls: "cinevault-row-type" });
+	if (entry.genres.length) sub.createSpan({ text: entry.genres.slice(0, 3).join(", "), cls: "cinevault-row-genres" });
+
+	row.createDiv({ text: metaLineFor(entry), cls: "cinevault-row-meta" });
+
+	makeActivatable(row, () => onClick(entry));
+}
+
+function makeActivatable(el: HTMLElement, activate: () => void): void {
+	el.addEventListener("click", activate);
+	el.addEventListener("keydown", (evt) => {
 		if (evt.key === "Enter" || evt.key === " ") {
 			evt.preventDefault();
 			activate();
