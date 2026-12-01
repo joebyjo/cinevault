@@ -3,6 +3,7 @@ import { TmdbClient } from "../api/tmdb-client";
 import type { LibraryRepository } from "../data/library-repository";
 import type { EntryRefreshResult } from "../data/metadata-refresh-service";
 import { METADATA_FIELDS } from "../data/metadata";
+import { languageName } from "../data/language";
 import { DEFAULT_MAX_RATING, MediaEntry } from "../data/models";
 import { AddRewatchModal } from "./AddRewatchModal";
 import { ConfirmModal } from "./ConfirmModal";
@@ -151,7 +152,7 @@ export class DetailContent {
 							entry.numberOfEpisodes ? ` · ${entry.numberOfEpisodes} episodes` : ""
 					  }`
 					: null;
-		const meta = [entry.mediaType === "movie" ? "Movie" : "TV Show", extent, entry.originalLanguage?.displayName].filter(
+		const meta = [entry.mediaType === "movie" ? "Movie" : "TV Show", extent, entry.originalLanguage && languageName(entry.originalLanguage.iso)].filter(
 			(value): value is string => Boolean(value)
 		);
 		if (meta.length) container.createDiv({ text: meta.join(" · "), cls: "cinevault-detail-meta" });

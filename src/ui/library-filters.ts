@@ -1,3 +1,4 @@
+import { languageName } from "../data/language";
 import type { MediaEntry } from "../data/models";
 
 export type LibraryTab = "all" | "movie" | "tv" | "watchlist" | "watched";
@@ -67,7 +68,8 @@ export function collectFacets(entries: MediaEntry[]): { genres: string[]; langua
 	const languages = new Map<string, string>();
 	for (const e of entries) {
 		e.genres.forEach((g) => genres.add(g));
-		if (e.originalLanguage?.iso) languages.set(e.originalLanguage.iso, e.originalLanguage.displayName || e.originalLanguage.iso);
+		// Named from the code, not the stored name, so one stale note can't change the label.
+		if (e.originalLanguage?.iso) languages.set(e.originalLanguage.iso, languageName(e.originalLanguage.iso));
 	}
 	return {
 		genres: [...genres].sort((a, b) => a.localeCompare(b)),

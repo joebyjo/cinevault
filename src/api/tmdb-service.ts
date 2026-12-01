@@ -1,3 +1,4 @@
+import { languageName } from "../data/language";
 import {
 	TmdbApiError,
 	TmdbAuthError,
@@ -232,21 +233,13 @@ function normalizeSimilar(items: import("./tmdb-types").TMDBRawSimilarItem[] | u
 	}));
 }
 
-const LANGUAGE_NAMES: Record<string, string> = {
-	en: "English", ja: "Japanese", ko: "Korean", fr: "French", de: "German", es: "Spanish",
-	it: "Italian", pt: "Portuguese", zh: "Chinese", hi: "Hindi", ru: "Russian", ar: "Arabic",
-	nl: "Dutch", sv: "Swedish", da: "Danish", no: "Norwegian", fi: "Finnish", pl: "Polish",
-	tr: "Turkish", he: "Hebrew", th: "Thai", vi: "Vietnamese", id: "Indonesian", cs: "Czech",
-	hu: "Hungarian", el: "Greek", uk: "Ukrainian", fa: "Persian", ro: "Romanian",
-};
 function normalizeMovieLanguage(raw: TMDBRawMovieDetails): TMDBLanguage | null {
 	if (!raw.original_language) return null;
-	const match = raw.spoken_languages?.find((l) => l.iso_639_1 === raw.original_language);
-	return { iso: raw.original_language, displayName: match?.english_name ?? raw.original_language };
+	return { iso: raw.original_language, displayName: languageName(raw.original_language) };
 }
 function normalizeTvLanguage(raw: TMDBRawTVDetails): TMDBLanguage | null {
 	if (!raw.original_language) return null;
-	return { iso: raw.original_language, displayName: LANGUAGE_NAMES[raw.original_language] ?? raw.original_language };
+	return { iso: raw.original_language, displayName: languageName(raw.original_language) };
 }
 
 function yearFromDateString(dateStr: string | null | undefined): number | null {
