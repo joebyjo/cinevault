@@ -1,6 +1,8 @@
-import { App, Component, MarkdownRenderer, Modal, Notice, setIcon, setTooltip } from "obsidian";
+import { App, Component, MarkdownRenderer, Modal, Notice, Platform, setIcon, setTooltip } from "obsidian";
 import { TmdbClient } from "../api/tmdb-client";
 import type { LibraryRepository } from "../data/library-repository";
+import type { EntryRefreshResult } from "../data/metadata-refresh-service";
+import { METADATA_FIELDS } from "../data/metadata";
 import { DEFAULT_MAX_RATING, MediaEntry } from "../data/models";
 import { AddRewatchModal } from "./AddRewatchModal";
 import { ConfirmModal } from "./ConfirmModal";
@@ -50,7 +52,9 @@ export class DetailContent {
 		private readonly repository: LibraryRepository,
 		private readonly container: HTMLElement,
 		private readonly onAfterDelete: () => void,
-		private readonly getMaxRating: () => number
+		private readonly getMaxRating: () => number,
+		private readonly refreshEntry: (id: string) => Promise<EntryRefreshResult>,
+		private readonly onOpenNote: () => void = () => {}
 	) {
 		this.markdownComponent.load();
 		this.unsubscribe = repository.onChange(() => this.render());
@@ -279,6 +283,8 @@ export class DetailContent {
 			watchedBtn.addEventListener("click", () => this.openMarkAsWatchedModal(entry));
 		}
 
+		this.createIconButton(actions, "file-text", "Open note", () => void this.openNote(entry));
+		const refreshBtn = this.createIconButton(actions, "refresh-cw", "Refresh metadata", () => void this.handleRefresh(entry, refreshBtn), "cinevault-detail-refresh");
 		this.createIconButton(actions, "trash-2", "Delete", () => this.confirmDelete(entry), "cinevault-detail-delete");
 	}
 
@@ -343,6 +349,35 @@ export class DetailContent {
 			new Notice(`Moved "${entry.title}" back to your watchlist.`);
 		} catch (err) {
 			new Notice(err instanceof Error ? err.message : "Something went wrong.");
+		}
+	}
+
+	private async openNote(entry: MediaEntry): Promise<void> {
+		const file = this.app.vault.getFileByPath(entry.filePath);
+		if (!file) { new Notice(`Couldn't find the note for "${entry.title}".`); return; }
+		this.onOpenNote();
+		// Phones show one view at a time, so open in place there; elsewhere keep the detail tab.
+		await this.app.workspace.getLeaf(Platform.isPhone ? false : "tab").openFile(file);
+	}
+
+	private async handleRefresh(entry: MediaEntry, button: HTMLButtonElement): Promise<void> {
+		button.disabled = true;
+		button.addClass("is-loading");
+		try {
+			const result = await this.refreshEntry(entry.id);
+			if (result.error || result.skipped) new Notice(`Couldn't refresh "${entry.title}": ${result.error ?? result.skipped}`);
+			else if (result.notFound) new Notice(`"${entry.title}" wasn't found on TMDB.`);
+			else if (!result.changed) new Notice(`"${entry.title}" is already up to date.`);
+			else {
+				const labels = result.changedFields.map((id) => METADATA_FIELDS.find((f) => f.id === id)?.label ?? id);
+				new Notice(`Updated ${labels.join(", ")}.`);
+			}
+		} catch (err) {
+			new Notice(err instanceof Error ? err.message : "Something went wrong.");
+		} finally {
+			// On success the repository change re-renders this view, replacing the button.
+			button.disabled = false;
+			button.removeClass("is-loading");
 		}
 	}
 

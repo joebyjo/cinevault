@@ -708,6 +708,22 @@
 	margin-left: auto;
 }
 
+/* Spin the refresh icon while a single-title refresh runs. */
+.cinevault-detail-refresh.is-loading svg { animation: cinevault-spin 0.9s linear infinite; }
+@keyframes cinevault-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+	.cinevault-detail-refresh.is-loading svg { animation: none; }
+	.cinevault-detail-refresh.is-loading { opacity: 0.5; }
+}
+
+/* Touch devices: 44px tap targets in the action row. */
+.is-mobile .cinevault-detail-actions .clickable-icon {
+	min-width: 44px;
+	min-height: 44px;
+	justify-content: center;
+}
+.is-mobile .cinevault-detail-actions button.mod-cta { min-height: 44px; }
+
 .cinevault-detail-delete:hover {
 	color: var(--text-error);
 }

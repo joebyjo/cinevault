@@ -1,6 +1,7 @@
 import { ItemView, ViewStateResult, WorkspaceLeaf } from "obsidian";
 import type { LibraryRepository } from "../data/library-repository";
 import { DetailContent } from "./DetailContent";
+import type { EntryRefreshResult } from "../data/metadata-refresh-service";
 
 export const VIEW_TYPE_DETAIL = "cinevault-detail-view";
 
@@ -18,7 +19,8 @@ export class DetailView extends ItemView {
 	constructor(
 		leaf: WorkspaceLeaf,
 		private readonly repository: LibraryRepository,
-		private readonly getMaxRating: () => number
+		private readonly getMaxRating: () => number,
+		private readonly refreshEntry: (id: string) => Promise<EntryRefreshResult>
 	) {
 		super(leaf);
 	}
@@ -50,7 +52,7 @@ export class DetailView extends ItemView {
 	async onOpen(): Promise<void> {
 		const container = this.contentEl;
 		container.empty();
-		this.content = new DetailContent(this.app, this.repository, container, () => this.leaf.detach(), this.getMaxRating);
+		this.content = new DetailContent(this.app, this.repository, container, () => this.leaf.detach(), this.getMaxRating, this.refreshEntry);
 	}
 
 	async onClose(): Promise<void> {
