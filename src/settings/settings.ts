@@ -1,3 +1,5 @@
+import type { LibraryLayout, SortOption } from "../ui/library-filters";
+
 export type DetailViewMode = "tab" | "modal";
 
 export interface CineVaultSettings {
@@ -35,6 +37,11 @@ export interface CineVaultSettings {
 	/** Subfolder name for TV shows, used when organizeSubfolders is true. */
 	tvShowsFolderName: string;
 
+	/** Library view sort, direction and layout — remembered between sessions. */
+	librarySort: SortOption;
+	librarySortReversed: boolean;
+	libraryLayout: LibraryLayout;
+
 	/** Optional Notion integration token used only by the one-time importer. */
 	notionApiToken: string;
 
@@ -52,4 +59,7 @@ export const DEFAULT_SETTINGS: CineVaultSettings = {
 	tvShowsFolderName: "TV Shows",
 	notionApiToken: "",
 	notionDatabaseId: "",
+	librarySort: "recently-added",
+	librarySortReversed: false,
+	libraryLayout: "grid",
 };

@@ -60,7 +60,9 @@ export default class CineVaultPlugin extends Plugin {
 					leaf,
 					this.repository,
 					() => this.openAddMediaModal(),
-					(entryId) => this.openDetail(entryId)
+					(entryId) => this.openDetail(entryId),
+					() => this.settings,
+					() => this.saveSettings()
 				)
 		);
 

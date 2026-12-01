@@ -367,13 +367,13 @@
 
 .cinevault-library-view {
 	padding: 1em;
+	container-type: inline-size;
 }
 
 .cinevault-library-header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	flex-wrap: wrap;
 	gap: 0.75em;
 	margin-bottom: 0.75em;
 }
@@ -382,39 +382,123 @@
 	margin: 0;
 }
 
-.cinevault-library-controls {
+/* Toolbar: search grows; tools stay on one line beside it (or below it on narrow panes). */
+.cinevault-library-toolbar {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5em;
-	flex-wrap: wrap;
+	margin-bottom: 0.6em;
 }
 
 .cinevault-library-search {
-	padding: 0.4em 0.6em;
-	border-radius: var(--radius-m);
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-primary);
-	color: var(--text-normal);
-	min-width: 200px;
+	flex: 1 1 220px;
+	min-width: 0;
 }
 
-.cinevault-library-sort {
-	padding: 0.4em 0.6em;
+.cinevault-library-tools {
+	display: flex;
+	align-items: center;
+	gap: 0.25em;
+}
+
+.cinevault-tool-button {
+	position: relative;
+}
+
+.cinevault-tool-button.is-active {
+	color: var(--interactive-accent);
+}
+
+/* Active-filter count badge on the Filter button. */
+.cinevault-tool-button[data-count]::after {
+	content: attr(data-count);
+	position: absolute;
+	top: -2px;
+	right: -2px;
+	min-width: 1.3em;
+	padding: 0 0.3em;
+	border-radius: 1em;
+	font-size: 0.65em;
+	line-height: 1.3em;
+	text-align: center;
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.cinevault-layout-toggle {
+	display: flex;
+	padding: 2px;
 	border-radius: var(--radius-m);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--background-modifier-hover);
+}
+
+.cinevault-layout-toggle .is-active {
 	background: var(--background-primary);
+	box-shadow: var(--shadow-s);
+}
+
+/* Removable filter chips. */
+.cinevault-filter-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4em;
+	margin-bottom: 0.6em;
+}
+
+.cinevault-filter-chips:empty {
+	display: none;
+}
+
+.cinevault-chip,
+.cinevault-chip-clear {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3em;
+	height: auto;
+	padding: 0.2em 0.5em 0.2em 0.7em;
+	border-radius: 1em;
+	font-size: var(--font-ui-smaller);
+	box-shadow: none;
+}
+
+.cinevault-chip {
+	background: var(--background-modifier-hover);
 	color: var(--text-normal);
+}
+
+.cinevault-chip-x {
+	display: flex;
+	color: var(--text-muted);
+}
+
+.cinevault-chip-x svg {
+	width: 12px;
+	height: 12px;
+}
+
+.cinevault-chip:hover .cinevault-chip-x {
+	color: var(--text-error);
+}
+
+.cinevault-chip-clear {
+	background: none;
+	color: var(--text-muted);
+	padding-left: 0.5em;
 }
 
 .cinevault-library-tabs {
 	display: flex;
 	gap: 0.4em;
+	overflow-x: auto;
+	scrollbar-width: none;
 	margin-bottom: 1em;
 	border-bottom: 1px solid var(--background-modifier-border);
 	padding-bottom: 0.5em;
 }
 
 .cinevault-tab-button {
+	flex-shrink: 0;
 	background: none;
 	border: none;
 	box-shadow: none;
@@ -497,6 +581,147 @@
 .cinevault-card-meta {
 	color: var(--text-muted);
 	font-size: 0.8em;
+}
+
+/* List view */
+.cinevault-list {
+	display: flex;
+	flex-direction: column;
+}
+
+.cinevault-row {
+	display: grid;
+	grid-template-columns: 44px 1fr auto;
+	align-items: center;
+	gap: 0.85em;
+	padding: 0.45em 0.6em;
+	border-radius: var(--radius-m);
+	cursor: pointer;
+}
+
+.cinevault-row + .cinevault-row {
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.cinevault-row:hover,
+.cinevault-row:focus-visible {
+	background: var(--background-modifier-hover);
+}
+
+.cinevault-row-poster {
+	width: 44px;
+	aspect-ratio: 2 / 3;
+	border-radius: var(--radius-s);
+	overflow: hidden;
+	background: var(--background-modifier-border);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.cinevault-row-poster img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.cinevault-row-main {
+	min-width: 0;
+}
+
+.cinevault-row-title {
+	font-weight: 600;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.cinevault-row-year,
+.cinevault-row-sub,
+.cinevault-row-meta {
+	color: var(--text-muted);
+	font-weight: normal;
+}
+
+.cinevault-row-sub {
+	font-size: 0.85em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.cinevault-row-genres::before {
+	content: " · ";
+}
+
+.cinevault-row-meta {
+	font-size: 0.85em;
+	text-align: right;
+	white-space: nowrap;
+}
+
+/* Narrow panes and phones. */
+@container (max-width: 520px) {
+	.cinevault-library-search {
+		flex-basis: 100%;
+	}
+
+	.cinevault-library-tools {
+		width: 100%;
+	}
+
+	.cinevault-library-sort {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.cinevault-grid {
+		grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+		gap: 0.75em 0.25em;
+	}
+
+	.cinevault-card {
+		padding: 6px;
+	}
+
+	.cinevault-row {
+		grid-template-columns: 40px 1fr;
+		gap: 0.7em;
+	}
+
+	.cinevault-row-genres {
+		display: none;
+	}
+
+	/* Rating/watched moves under the title instead of a right-hand column. */
+	.cinevault-row-meta {
+		grid-column: 2;
+		margin-top: -0.6em;
+		text-align: left;
+		font-size: 0.8em;
+	}
+}
+
+/* Touch devices: 44px tap targets. */
+.is-mobile .cinevault-tool-button,
+.is-mobile .cinevault-library-sort,
+.is-mobile .cinevault-library-search {
+	min-height: 44px;
+}
+
+.is-mobile .cinevault-tool-button {
+	min-width: 44px;
+	justify-content: center;
+}
+
+.is-mobile .cinevault-chip,
+.is-mobile .cinevault-chip-clear,
+.is-mobile .cinevault-tab-button {
+	min-height: 36px;
+}
+
+.is-mobile .cinevault-row {
+	min-height: 56px;
 }
 
 /* ---- Detail View ---- */
