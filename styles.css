@@ -471,9 +471,17 @@ body {
 }
 
 .cinevault-card-year,
-.cinevault-card-meta {
+.cinevault-card-meta,
+.cinevault-card-compact {
 	color: var(--text-muted);
 	font-size: 0.8em;
+}
+
+/* Narrow-pane variants, swapped in by section 7. */
+.cinevault-card-compact,
+.cinevault-row-compact,
+.cinevault-add-tool {
+	display: none;
 }
 
 /* List view */
@@ -1068,55 +1076,109 @@ button.cinevault-trailer-button:hover {
 /* -- Library -- */
 /* Narrow panes and phones. */
 @container (max-width: 520px) {
+	/* Toolbar: full-width search, then one evenly spaced row of icon buttons. */
 	.cinevault-library-search {
 		flex-basis: 100%;
 	}
 
 	.cinevault-library-tools {
 		width: 100%;
+		justify-content: space-between;
 	}
 
-	.cinevault-library-sort {
-		flex: 1;
-		min-width: 0;
+	.cinevault-layout-toggle {
+		padding: 0;
+		background: none;
 	}
 
+	.cinevault-layout-toggle .is-active {
+		background: var(--background-modifier-hover);
+		box-shadow: none;
+	}
+
+	/* Chips: one sideways-scrolling line instead of a tall wrapped block. */
+	.cinevault-filter-chips {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.cinevault-chip,
+	.cinevault-chip-clear {
+		flex-shrink: 0;
+	}
+
+	/* Tabs: a segmented control. */
+	.cinevault-library-tabs {
+		gap: 2px;
+		padding: 3px;
+		border-bottom: none;
+		border-radius: var(--radius-m);
+		background: var(--background-modifier-hover);
+	}
+
+	.cinevault-tab-button {
+		flex: 1 0 auto;
+		padding: 0.35em 0.6em;
+	}
+
+	.cinevault-tab-button:hover {
+		background: none;
+	}
+
+	.cinevault-tab-button.is-active {
+		background: var(--background-primary);
+		color: var(--text-normal);
+		box-shadow: var(--shadow-s);
+	}
+
+	/* Grid: three columns, title + one short meta line so cards stay even. */
 	.cinevault-grid {
-		grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
-		gap: 0.75em 0.25em;
+		grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+		gap: var(--cv-space-3) var(--cv-space-2);
 	}
 
 	.cinevault-card {
-		padding: 6px;
+		padding: 0;
 	}
 
-	.cinevault-row {
-		grid-template-columns: 40px 1fr;
-		gap: 0.7em;
-	}
-
-	.cinevault-row-genres {
+	.cinevault-card-year,
+	.cinevault-card-meta {
 		display: none;
 	}
 
-	/* Rating/watched moves under the title instead of a right-hand column. */
+	.cinevault-card-compact {
+		display: block;
+	}
+
+	/* List: poster + two lines (title, then type · status). */
+	.cinevault-row {
+		grid-template-columns: 44px 1fr;
+		gap: var(--cv-space-2);
+	}
+
+	.cinevault-row-genres,
 	.cinevault-row-meta {
-		grid-column: 2;
-		margin-top: -0.6em;
-		text-align: left;
-		font-size: 0.8em;
+		display: none;
+	}
+
+	.cinevault-row-compact {
+		display: inline;
+	}
+
+	.cinevault-row-compact::before {
+		content: " · ";
 	}
 }
 
-/* Touch devices: 44px tap targets. */
+/* Touch devices: 44px tap targets, no sticky hover effects. */
 .is-mobile .cinevault-tool-button,
-.is-mobile .cinevault-library-sort,
 .is-mobile .cinevault-library-search {
-	min-height: 44px;
+	min-height: var(--cv-tap);
 }
 
 .is-mobile .cinevault-tool-button {
-	min-width: 44px;
+	min-width: var(--cv-tap);
 	justify-content: center;
 }
 
@@ -1127,7 +1189,39 @@ button.cinevault-trailer-button:hover {
 }
 
 .is-mobile .cinevault-row {
-	min-height: 56px;
+	min-height: 64px;
+}
+
+.is-mobile .cinevault-card:hover,
+.is-mobile .cinevault-row:hover {
+	background: none;
+}
+
+.is-mobile .cinevault-card:hover .cinevault-card-title {
+	color: inherit;
+}
+
+.is-mobile .cinevault-card:active,
+.is-mobile .cinevault-row:active {
+	opacity: 0.7;
+}
+
+/* Phones: header hidden (the tab title already says it), + Add moves to the
+   toolbar, and the grid clears Obsidian's floating bottom nav bar. */
+.is-phone .cinevault-library-header {
+	display: none;
+}
+
+.is-phone .cinevault-add-tool {
+	display: flex;
+	color: var(--text-on-accent);
+	background: var(--interactive-accent);
+}
+
+.is-phone .cinevault-library-view {
+	padding-top: var(--cv-space-2);
+	/* shortcut: 80px is the nav bar's measured height; Obsidian exposes no variable for it. */
+	padding-bottom: calc(80px + var(--cv-safe-bottom));
 }
 
 /* -- Detail -- */

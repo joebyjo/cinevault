@@ -23,6 +23,12 @@ function metaLineFor(entry: MediaEntry): string {
 	return parts.join(" · ");
 }
 
+/** One short line for narrow panes: rating if watched, else "Watchlist". */
+function compactStatusFor(entry: MediaEntry): string {
+	if (entry.status !== "watched") return "Watchlist";
+	return entry.rating !== null ? `★ ${entry.rating.toFixed(1)}/${entry.ratingScale ?? DEFAULT_MAX_RATING}` : "Watched";
+}
+
 export function renderMediaCard(container: HTMLElement, entry: MediaEntry, onClick: (entry: MediaEntry) => void): void {
 	const card = container.createDiv({ cls: "cinevault-card", attr: { role: "button", tabindex: "0" } });
 
@@ -41,6 +47,7 @@ export function renderMediaCard(container: HTMLElement, entry: MediaEntry, onCli
 	infoEl.createDiv({ text: entry.title, cls: "cinevault-card-title" });
 	infoEl.createDiv({ text: entry.year ? String(entry.year) : "", cls: "cinevault-card-year" });
 	infoEl.createDiv({ text: metaLineFor(entry), cls: "cinevault-card-meta" });
+	infoEl.createDiv({ text: [entry.year, compactStatusFor(entry)].filter(Boolean).join(" · "), cls: "cinevault-card-compact" });
 
 	makeActivatable(card, () => onClick(entry));
 }
@@ -67,6 +74,7 @@ export function renderMediaRow(container: HTMLElement, entry: MediaEntry, onClic
 	const sub = main.createDiv({ cls: "cinevault-row-sub" });
 	sub.createSpan({ text: entry.mediaType === "tv" ? "TV" : "Movie", cls: "cinevault-row-type" });
 	if (entry.genres.length) sub.createSpan({ text: entry.genres.slice(0, 3).join(", "), cls: "cinevault-row-genres" });
+	sub.createSpan({ text: compactStatusFor(entry), cls: "cinevault-row-compact" });
 
 	row.createDiv({ text: metaLineFor(entry), cls: "cinevault-row-meta" });
 

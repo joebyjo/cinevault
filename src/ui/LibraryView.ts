@@ -9,7 +9,6 @@ import {
 	LibraryFilters,
 	LibraryTab,
 	SORT_OPTIONS,
-	SortOption,
 } from "./library-filters";
 import { renderMediaCard, renderMediaRow } from "./media-card";
 
@@ -124,26 +123,14 @@ export class LibraryView extends ItemView {
 
 		this.filterBtn = this.toolButton(tools, "filter", "Filter", (evt) => this.openFilterMenu(evt));
 
-		const sortSelect = tools.createEl("select", { cls: "dropdown cinevault-library-sort", attr: { "aria-label": "Sort by" } });
-		for (const opt of SORT_OPTIONS) sortSelect.createEl("option", { text: opt.label, value: opt.id });
-		sortSelect.value = settings.librarySort;
-		sortSelect.addEventListener("change", () => {
-			settings.librarySort = sortSelect.value as SortOption;
-			void this.saveSettings();
-			this.renderGridOnly();
-		});
-
-		const dirBtn = this.toolButton(tools, "", "Reverse order", () => {
-			settings.librarySortReversed = !settings.librarySortReversed;
-			void this.saveSettings();
-			updateDir();
-			this.renderGridOnly();
-		});
-		const updateDir = () => {
-			setIcon(dirBtn, settings.librarySortReversed ? "arrow-up-narrow-wide" : "arrow-down-wide-narrow");
-			dirBtn.toggleClass("is-active", settings.librarySortReversed);
+		const sortBtn = this.toolButton(tools, "arrow-down-wide-narrow", "Sort", (evt) => this.openSortMenu(evt, updateSort));
+		const updateSort = () => {
+			const label = SORT_OPTIONS.find((o) => o.id === settings.librarySort)?.label ?? "";
+			setIcon(sortBtn, settings.librarySortReversed ? "arrow-up-narrow-wide" : "arrow-down-wide-narrow");
+			setTooltip(sortBtn, `Sort: ${label}${settings.librarySortReversed ? " (reversed)" : ""}`);
+			sortBtn.setAttr("aria-label", `Sort: ${label}`);
 		};
-		updateDir();
+		updateSort();
 
 		const layout = tools.createDiv({ cls: "cinevault-layout-toggle", attr: { role: "group", "aria-label": "Layout" } });
 		for (const [id, icon, label] of [["grid", "layout-grid", "Grid view"], ["list", "list", "List view"]] as const) {
@@ -156,6 +143,31 @@ export class LibraryView extends ItemView {
 			btn.toggleClass("is-active", settings.libraryLayout === id);
 			btn.setAttr("aria-pressed", String(settings.libraryLayout === id));
 		}
+
+		// Phones hide the header to save height, so + Add lives here (CSS shows it only on phones).
+		this.toolButton(tools, "plus", "Add", () => this.onAddClick()).addClass("cinevault-add-tool", "mod-cta");
+	}
+
+	private openSortMenu(evt: MouseEvent, onChange: () => void): void {
+		const settings = this.getSettings();
+		const apply = () => {
+			void this.saveSettings();
+			onChange();
+			this.renderGridOnly();
+		};
+		const menu = new Menu();
+		for (const opt of SORT_OPTIONS) {
+			menu.addItem((item) => item.setTitle(opt.label).setChecked(settings.librarySort === opt.id).onClick(() => {
+				settings.librarySort = opt.id;
+				apply();
+			}));
+		}
+		menu.addSeparator();
+		menu.addItem((item) => item.setTitle("Reverse order").setIcon("arrow-up-down").setChecked(settings.librarySortReversed).onClick(() => {
+			settings.librarySortReversed = !settings.librarySortReversed;
+			apply();
+		}));
+		menu.showAtMouseEvent(evt);
 	}
 
 	private toolButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => void): HTMLButtonElement {
