@@ -384,7 +384,14 @@ export class AddMediaModal extends Modal {
 			this.screen = "confirm";
 		});
 
-		contentEl.createEl("h3", { text: `Mark "${details.title}" as watched` });
+		const header = contentEl.createDiv({ cls: "cinevault-rate-header" });
+		const thumb = header.createDiv({ cls: "cinevault-result-poster" });
+		const thumbUrl = TmdbClient.imageUrl(details.posterPath, "w92");
+		if (thumbUrl) thumb.createEl("img", { attr: { src: thumbUrl, alt: "" } });
+		else thumb.createDiv({ cls: "cinevault-poster-placeholder", text: "🎬" });
+		const titles = header.createDiv();
+		titles.createEl("h3", { text: details.title });
+		titles.createDiv({ text: "Mark as watched", cls: "cinevault-result-meta" });
 
 		this.watchFields = renderWatchDetailsFields(contentEl, this.pendingWatchValues, this.getMaxRating());
 

@@ -139,6 +139,17 @@ body {
 	background: none;
 }
 
+.cinevault-rate-header {
+	display: flex;
+	align-items: center;
+	gap: var(--cv-space-3);
+	margin-bottom: var(--cv-space-3);
+}
+
+.cinevault-rate-header h3 {
+	margin: 0;
+}
+
 .cinevault-confirm-header {
 	display: flex;
 	gap: 1em;
@@ -1075,6 +1086,88 @@ button.cinevault-trailer-button:hover {
 /* =====================================================================
    7. Responsive
    ===================================================================== */
+/* -- Add flow (also the edit and rewatch modals, which reuse these classes) -- */
+/* Phones: Obsidian already shows modals full screen; make the contents use it. */
+.is-phone .cinevault-search-input {
+	min-height: var(--cv-tap);
+	font-size: 16px; /* 16px stops iOS zooming in on focus */
+}
+
+.is-phone .cinevault-search-results {
+	max-height: none;
+}
+
+.is-phone .cinevault-result-row {
+	min-height: 56px;
+	align-items: center;
+}
+
+.is-phone .cinevault-result-poster {
+	width: 40px;
+}
+
+/* `button.` outranks Obsidian's mobile button styling, which turned this into a full-width pill. */
+.is-mobile button.cinevault-back-link {
+	display: flex;
+	align-self: flex-start;
+	align-items: center;
+	width: auto;
+	min-height: var(--cv-tap);
+	padding: 0 var(--cv-space-2) 0 0;
+	background: none;
+	box-shadow: none;
+	border: none;
+	color: var(--text-muted);
+}
+
+/* Confirm screen: poster above the details. */
+.is-phone .cinevault-confirm-header {
+	flex-direction: column;
+}
+
+.is-phone .cinevault-confirm-poster {
+	width: 96px;
+}
+
+/* Bigger stars to tap. The stars size themselves from this variable. */
+.is-mobile .cinevault-rating-stars {
+	--font-ui-large: 32px;
+}
+
+.is-mobile .cinevault-rating-clear {
+	min-height: var(--cv-tap);
+	padding: 0 var(--cv-space-2);
+}
+
+/* Review: label above a full-width box instead of a squeezed 300px box beside it. */
+.is-phone .setting-item:has(.cinevault-review-textarea) {
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--cv-space-2);
+}
+
+.is-phone .cinevault-review-textarea {
+	width: 100%;
+	min-height: 160px;
+	font-size: 16px;
+}
+
+/* Action buttons pinned to the bottom, clear of the home bar. */
+.is-phone .cinevault-confirm-actions {
+	position: sticky;
+	bottom: 0;
+	z-index: 1;
+	margin-top: var(--cv-space-3);
+	padding: var(--cv-space-2) 0 calc(var(--cv-space-2) + var(--cv-safe-bottom));
+	background: var(--modal-background, var(--background-primary));
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.is-phone .cinevault-confirm-actions button {
+	flex: 1;
+	min-height: var(--cv-tap);
+}
+
 /* -- Library -- */
 /* Narrow panes and phones. */
 @container (max-width: 520px) {
