@@ -1476,7 +1476,8 @@ button.cinevault-trailer-button:hover {
 }
 
 /* -- Metadata review -- */
-.is-phone .cinevault-review-modal {
+/* `.modal.` outranks Obsidian's own phone modal sizing. */
+.is-phone .modal.cinevault-review-modal {
 	width: 100vw;
 	max-height: none;
 	height: 100%;
@@ -1505,9 +1506,43 @@ button.cinevault-trailer-button:hover {
 	padding-left: 1.5em;
 }
 
+/* Toolbar: field picker on its own line, Select all / none split the row below. */
+.is-phone .cinevault-review-toolbar select {
+	flex: 1 1 100%;
+	min-height: var(--cv-tap);
+}
+
+.is-phone .cinevault-review-bulk {
+	flex: 1;
+}
+
+.is-phone .cinevault-review-bulk button {
+	flex: 1;
+	min-height: var(--cv-tap);
+}
+
+.is-mobile .cinevault-review-detail > summary {
+	padding: 0.6em 0;
+}
+
 .is-mobile .cinevault-review-field-label {
 	min-width: 0;
 	flex-basis: 100%;
+}
+
+/* -- Settings -- */
+/* Obsidian already stacks setting rows on phones; only CineVault's own pieces need help. */
+.is-mobile .cinevault-settings-group > summary {
+	padding: 0.9em 0;
+}
+
+.is-phone .cinevault-settings-nested,
+.is-phone .cinevault-settings-group > .setting-item {
+	padding-left: var(--cv-space-3);
+}
+
+.is-mobile .cinevault-settings .setting-item-control button {
+	min-height: var(--cv-tap);
 }
 
 /* =====================================================================
