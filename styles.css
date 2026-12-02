@@ -1,11 +1,19 @@
-/* CineVault styles — built on Obsidian's CSS variables so the plugin
-   follows the user's active theme (light/dark, accent color, corner
-   radius, etc.) rather than hardcoding colors. */
+/* =====================================================================
+   0. Tokens
+   ===================================================================== */
 
-.cinevault-modal {
-	width: min(520px, 90vw);
+body {
+	--cv-space-1: 0.35rem;
+	--cv-space-2: 0.65rem;
+	--cv-space-3: 1rem;
+	--cv-space-4: 1.5rem;
+	--cv-tap: 44px;
+	--cv-safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* =====================================================================
+   1. Shared
+   ===================================================================== */
 .cinevault-hint {
 	color: var(--text-muted);
 	font-size: 0.9em;
@@ -16,126 +24,9 @@
 	font-size: 0.9em;
 }
 
-.cinevault-trailer-modal {
-	width: min(900px, 90vw);
-}
-
-.cinevault-trailer-frame {
-	display: block;
-	width: 100%;
-	aspect-ratio: 16 / 9;
-	border: 0;
-	border-radius: var(--radius-m);
-}
-
-.cinevault-cast-row {
-	display: flex;
-	overflow-x: auto;
-	scroll-snap-type: x proximity;
-	gap: 0.75em;
-	margin-top: 0.5em;
-	margin-bottom: 0.75em;
-	scrollbar-color: var(--background-modifier-border) transparent;
-}
-
-.cinevault-cast-chip {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	width: 76px;
-	flex: 0 0 76px;
-	scroll-snap-align: start;
-}
-
-.cinevault-cast-avatar {
-	width: 48px;
-	height: 48px;
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	border-radius: 50%;
-	font-weight: 600;
-	font-size: 1em;
-	flex-shrink: 0;
-	overflow: hidden;
-}
-
-.cinevault-cast-avatar img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-
-.cinevault-cast-name,
-.cinevault-cast-character {
-	width: 100%;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	text-align: center;
-}
-
-.cinevault-cast-name {
-	font-size: 0.75em;
-	margin-top: 0.3em;
-}
-
-.cinevault-cast-character {
-	font-size: 0.7em;
-	color: var(--text-muted);
-}
-
-.cinevault-similar-row {
-	display: flex;
-	overflow-x: auto;
-	scroll-snap-type: x proximity;
-	gap: 0.75em;
-	scrollbar-color: var(--background-modifier-border) transparent;
-}
-
-.cinevault-similar-card {
-	width: 80px;
-	flex: 0 0 80px;
-	scroll-snap-align: start;
-	cursor: default;
-}
-
-.cinevault-similar-poster {
-	width: 100%;
-	aspect-ratio: 2 / 3;
-	border-radius: var(--radius-s);
-	overflow: hidden;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	background: var(--background-modifier-border);
-}
-
-.cinevault-similar-poster img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-
-.cinevault-similar-title {
-	font-size: 0.75em;
-	line-height: 1.2;
-	margin-top: 0.3em;
-	display: -webkit-box;
-	line-clamp: 2;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
-	overflow: hidden;
-}
-
-.cinevault-similar-year {
-	font-size: 0.7em;
-	color: var(--text-muted);
-}
-
-/* ---- search screen ---- */
+/* =====================================================================
+   2. Add flow (search, confirm, rating)
+   ===================================================================== */
 
 .cinevault-search-input {
 	width: 100%;
@@ -363,7 +254,9 @@
 	background: none;
 }
 
-/* ---- Library View ---- */
+/* =====================================================================
+   3. Library
+   ===================================================================== */
 
 .cinevault-library-view {
 	padding: 1em;
@@ -660,79 +553,13 @@
 	white-space: nowrap;
 }
 
-/* Narrow panes and phones. */
-@container (max-width: 520px) {
-	.cinevault-library-search {
-		flex-basis: 100%;
-	}
-
-	.cinevault-library-tools {
-		width: 100%;
-	}
-
-	.cinevault-library-sort {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.cinevault-grid {
-		grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
-		gap: 0.75em 0.25em;
-	}
-
-	.cinevault-card {
-		padding: 6px;
-	}
-
-	.cinevault-row {
-		grid-template-columns: 40px 1fr;
-		gap: 0.7em;
-	}
-
-	.cinevault-row-genres {
-		display: none;
-	}
-
-	/* Rating/watched moves under the title instead of a right-hand column. */
-	.cinevault-row-meta {
-		grid-column: 2;
-		margin-top: -0.6em;
-		text-align: left;
-		font-size: 0.8em;
-	}
-}
-
-/* Touch devices: 44px tap targets. */
-.is-mobile .cinevault-tool-button,
-.is-mobile .cinevault-library-sort,
-.is-mobile .cinevault-library-search {
-	min-height: 44px;
-}
-
-.is-mobile .cinevault-tool-button {
-	min-width: 44px;
-	justify-content: center;
-}
-
-.is-mobile .cinevault-chip,
-.is-mobile .cinevault-chip-clear,
-.is-mobile .cinevault-tab-button {
-	min-height: 36px;
-}
-
-.is-mobile .cinevault-row {
-	min-height: 56px;
-}
-
-/* ---- Detail View ---- */
+/* =====================================================================
+   4. Detail
+   ===================================================================== */
 
 .cinevault-detail-view {
-	--cinevault-space-1: 0.35rem;
-	--cinevault-space-2: 0.65rem;
-	--cinevault-space-3: 1rem;
-	--cinevault-space-4: 1.5rem;
 	container-type: inline-size;
-	padding: 0 0 var(--cinevault-space-4);
+	padding: 0 0 var(--cv-space-4);
 }
 
 .cinevault-detail-backdrop {
@@ -748,8 +575,8 @@
 
 .cinevault-detail-header {
 	display: flex;
-	gap: var(--cinevault-space-4);
-	padding: 0 var(--cinevault-space-4);
+	gap: var(--cv-space-4);
+	padding: 0 var(--cv-space-4);
 	margin-top: -4.5em;
 	position: relative;
 }
@@ -777,7 +604,7 @@
 }
 
 .cinevault-detail-info h1 {
-	margin: 0 0 var(--cinevault-space-1);
+	margin: 0 0 var(--cv-space-1);
 	line-height: 1.1;
 	display: -webkit-box;
 	line-clamp: 2;
@@ -785,7 +612,6 @@
 	-webkit-box-orient: vertical;
 	overflow: hidden;
 }
-
 
 .cinevault-detail-title-year,
 .cinevault-detail-meta,
@@ -802,8 +628,8 @@
 .cinevault-detail-genres {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--cinevault-space-1);
-	margin: var(--cinevault-space-2) 0;
+	gap: var(--cv-space-1);
+	margin: var(--cv-space-2) 0;
 }
 
 .cinevault-detail-genre,
@@ -819,7 +645,7 @@
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 0.5em;
-	margin-top: var(--cinevault-space-2);
+	margin-top: var(--cv-space-2);
 }
 
 .cinevault-detail-rating {
@@ -834,9 +660,6 @@
 	height: 3rem;
 	border: 0;
 	border-radius: 50%;
-	background: var(--background-primary) !important;
-	color: var(--text-accent) !important;
-	box-shadow: var(--shadow-s) !important;
 	position: absolute;
 	inset: 50% auto auto 50%;
 	transform: translate(-50%, -50%);
@@ -847,6 +670,14 @@
 	transform: translate(-50%, -50%) scale(1.08);
 }
 
+/* Matches Obsidian's button selectors' specificity so the colours win without !important. */
+button.cinevault-trailer-button,
+button.cinevault-trailer-button:hover {
+	background: var(--background-primary);
+	color: var(--text-accent);
+	box-shadow: var(--shadow-s);
+}
+
 .cinevault-trailer-button-compact {
 	position: static;
 	transform: none;
@@ -855,7 +686,7 @@
 	height: auto;
 	border-radius: var(--radius-s);
 	padding: 0.35em 0.55em;
-	margin-top: var(--cinevault-space-2);
+	margin-top: var(--cv-space-2);
 }
 
 .cinevault-trailer-button-compact:hover {
@@ -863,11 +694,11 @@
 }
 
 .cinevault-detail-section {
-	margin-top: var(--cinevault-space-4);
+	margin-top: var(--cv-space-4);
 }
 
 .cinevault-detail-section-label {
-	margin-bottom: var(--cinevault-space-2);
+	margin-bottom: var(--cv-space-2);
 	color: var(--text-muted);
 	font-size: 0.72em;
 	font-weight: 600;
@@ -879,32 +710,10 @@
 	color: var(--text-normal);
 }
 
-/* .cinevault-detail-fact {
-	display: grid;
-	gap: 0.15em;
-	margin-bottom: var(--cinevault-space-2);
-}
-
-.cinevault-detail-fact-label {
-	color: var(--text-muted);
-	font-size: 0.75em;
-}
-
-.cinevault-detail-fact-value {
-	font-size: 0.9em;
-} */
-
 .cinevault-detail-overview {
 	margin: 0;
 	line-height: 1.6;
 }
-
-/* .cinevault-detail-grid {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(200px, 260px);
-	gap: var(--cinevault-space-4);
-	padding: 0 var(--cinevault-space-4);
-} */
 
 .cinevault-detail-main,
 .cinevault-detail-sidebar {
@@ -914,8 +723,8 @@
 .cinevault-detail-actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--cinevault-space-2);
-	margin-top: var(--cinevault-space-3);
+	gap: var(--cv-space-2);
+	margin-top: var(--cv-space-3);
 	align-items: center;
 }
 
@@ -933,27 +742,136 @@
 	margin-left: auto;
 }
 
-/* Spin the refresh icon while a single-title refresh runs. */
-.cinevault-detail-refresh.is-loading svg { animation: cinevault-spin 0.9s linear infinite; }
-@keyframes cinevault-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-	.cinevault-detail-refresh.is-loading svg { animation: none; }
-	.cinevault-detail-refresh.is-loading { opacity: 0.5; }
+.cinevault-cast-row {
+	display: flex;
+	overflow-x: auto;
+	scroll-snap-type: x proximity;
+	gap: 0.75em;
+	margin-top: 0.5em;
+	margin-bottom: 0.75em;
+	scrollbar-color: var(--background-modifier-border) transparent;
 }
 
-/* Touch devices: 44px tap targets in the action row. */
-.is-mobile .cinevault-detail-actions .clickable-icon {
-	min-width: 44px;
-	min-height: 44px;
-	justify-content: center;
+.cinevault-cast-chip {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 76px;
+	flex: 0 0 76px;
+	scroll-snap-align: start;
 }
-.is-mobile .cinevault-detail-actions button.mod-cta { min-height: 44px; }
+
+.cinevault-cast-avatar {
+	width: 48px;
+	height: 48px;
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	font-weight: 600;
+	font-size: 1em;
+	flex-shrink: 0;
+	overflow: hidden;
+}
+
+.cinevault-cast-avatar img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.cinevault-cast-name,
+.cinevault-cast-character {
+	width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: center;
+}
+
+.cinevault-cast-name {
+	font-size: 0.75em;
+	margin-top: 0.3em;
+}
+
+.cinevault-cast-character {
+	font-size: 0.7em;
+	color: var(--text-muted);
+}
+
+.cinevault-similar-row {
+	display: flex;
+	overflow-x: auto;
+	scroll-snap-type: x proximity;
+	gap: 0.75em;
+	scrollbar-color: var(--background-modifier-border) transparent;
+}
+
+.cinevault-similar-card {
+	width: 80px;
+	flex: 0 0 80px;
+	scroll-snap-align: start;
+	cursor: default;
+}
+
+.cinevault-similar-poster {
+	width: 100%;
+	aspect-ratio: 2 / 3;
+	border-radius: var(--radius-s);
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--background-modifier-border);
+}
+
+.cinevault-similar-poster img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.cinevault-similar-title {
+	font-size: 0.75em;
+	line-height: 1.2;
+	margin-top: 0.3em;
+	display: -webkit-box;
+	line-clamp: 2;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.cinevault-similar-year {
+	font-size: 0.7em;
+	color: var(--text-muted);
+}
 
 .cinevault-detail-delete:hover {
 	color: var(--text-error);
 }
 
-/* ---- Detail Modal (alternative to the Detail tab) ---- */
+/* =====================================================================
+   5. Modals
+   ===================================================================== */
+
+.cinevault-modal {
+	width: min(520px, 90vw);
+}
+
+.cinevault-trailer-modal {
+	width: min(900px, 90vw);
+}
+
+.cinevault-trailer-frame {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	border: 0;
+	border-radius: var(--radius-m);
+}
 
 .cinevault-detail-modal {
 	width: min(720px, 92vw);
@@ -972,68 +890,6 @@
 	padding: 0;
 	overflow-y: auto;
 }
-
-@container (max-width: 640px) {
-	.cinevault-detail-grid {
-		grid-template-columns: 1fr;
-	}
-
-	.cinevault-detail-sidebar {
-		display: none;
-	}
-
-	.cinevault-detail-header {
-		gap: var(--cinevault-space-3);
-		padding: 0 var(--cinevault-space-3);
-		margin-top: -2.5em;
-	}
-
-	.cinevault-detail-poster {
-		width: 110px;
-		min-height: 165px;
-	}
-
-	.cinevault-detail-info {
-		padding-top: 2.75em;
-	}
-
-	.cinevault-detail-grid {
-		padding: 0 var(--cinevault-space-3);
-	}
-
-	.cinevault-detail-actions {
-		margin-top: var(--cinevault-space-2);
-	}
-}
-
-/* ── Settings ── */
-/* Space between sections, none above the first. */
-.cinevault-settings .setting-item-heading { margin-top: 2.25em; padding-bottom: 0.5em; }
-.cinevault-settings .setting-item-heading:first-child { margin-top: 0; }
-.cinevault-settings .setting-item-heading .setting-item-description { margin-top: 0.2em; }
-
-.cinevault-settings-status { margin-top: 0.4em; font-size: var(--font-ui-smaller); }
-.cinevault-settings-status:empty { display: none; }
-.cinevault-settings-status.is-ok { color: var(--text-success); }
-.cinevault-settings-status.is-error { color: var(--text-error); }
-
-/* Child settings: indented, sharing the parent's divider. */
-.cinevault-settings-nested { padding-left: var(--size-4-6); border-top: none; padding-top: 0.25em; }
-
-/* Collapsible group (e.g. Notion), styled to match a setting row. */
-.cinevault-settings-group { border-top: 1px solid var(--background-modifier-border); }
-.cinevault-settings-group > summary {
-	padding: 0.75em 0;
-	cursor: pointer;
-	font-size: var(--font-ui-medium);
-	color: var(--text-normal);
-}
-.cinevault-settings-group > summary:hover { color: var(--text-accent); }
-.cinevault-settings-group[open] > summary { padding-bottom: 0.25em; }
-.cinevault-settings-group > .setting-item { padding-left: var(--size-4-6); }
-.cinevault-settings-group > .setting-item:first-of-type { border-top: none; }
-
-.cinevault-settings-footer { margin-top: 2.5em; text-align: center; }
 
 /* ── Metadata review ── */
 .cinevault-review-modal {
@@ -1174,6 +1030,149 @@
 	border-top: 1px solid var(--background-modifier-border);
 }
 
+/* =====================================================================
+   6. Settings
+   ===================================================================== */
+
+/* Space between sections, none above the first. */
+.cinevault-settings .setting-item-heading { margin-top: 2.25em; padding-bottom: 0.5em; }
+.cinevault-settings .setting-item-heading:first-child { margin-top: 0; }
+.cinevault-settings .setting-item-heading .setting-item-description { margin-top: 0.2em; }
+
+.cinevault-settings-status { margin-top: 0.4em; font-size: var(--font-ui-smaller); }
+.cinevault-settings-status:empty { display: none; }
+.cinevault-settings-status.is-ok { color: var(--text-success); }
+.cinevault-settings-status.is-error { color: var(--text-error); }
+
+/* Child settings: indented, sharing the parent's divider. */
+.cinevault-settings-nested { padding-left: var(--size-4-6); border-top: none; padding-top: 0.25em; }
+
+/* Collapsible group (e.g. Notion), styled to match a setting row. */
+.cinevault-settings-group { border-top: 1px solid var(--background-modifier-border); }
+.cinevault-settings-group > summary {
+	padding: 0.75em 0;
+	cursor: pointer;
+	font-size: var(--font-ui-medium);
+	color: var(--text-normal);
+}
+.cinevault-settings-group > summary:hover { color: var(--text-accent); }
+.cinevault-settings-group[open] > summary { padding-bottom: 0.25em; }
+.cinevault-settings-group > .setting-item { padding-left: var(--size-4-6); }
+.cinevault-settings-group > .setting-item:first-of-type { border-top: none; }
+
+.cinevault-settings-footer { margin-top: 2.5em; text-align: center; }
+
+/* =====================================================================
+   7. Responsive
+   ===================================================================== */
+/* -- Library -- */
+/* Narrow panes and phones. */
+@container (max-width: 520px) {
+	.cinevault-library-search {
+		flex-basis: 100%;
+	}
+
+	.cinevault-library-tools {
+		width: 100%;
+	}
+
+	.cinevault-library-sort {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.cinevault-grid {
+		grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+		gap: 0.75em 0.25em;
+	}
+
+	.cinevault-card {
+		padding: 6px;
+	}
+
+	.cinevault-row {
+		grid-template-columns: 40px 1fr;
+		gap: 0.7em;
+	}
+
+	.cinevault-row-genres {
+		display: none;
+	}
+
+	/* Rating/watched moves under the title instead of a right-hand column. */
+	.cinevault-row-meta {
+		grid-column: 2;
+		margin-top: -0.6em;
+		text-align: left;
+		font-size: 0.8em;
+	}
+}
+
+/* Touch devices: 44px tap targets. */
+.is-mobile .cinevault-tool-button,
+.is-mobile .cinevault-library-sort,
+.is-mobile .cinevault-library-search {
+	min-height: 44px;
+}
+
+.is-mobile .cinevault-tool-button {
+	min-width: 44px;
+	justify-content: center;
+}
+
+.is-mobile .cinevault-chip,
+.is-mobile .cinevault-chip-clear,
+.is-mobile .cinevault-tab-button {
+	min-height: 36px;
+}
+
+.is-mobile .cinevault-row {
+	min-height: 56px;
+}
+
+/* -- Detail -- */
+/* Touch devices: 44px tap targets in the action row. */
+.is-mobile .cinevault-detail-actions .clickable-icon {
+	min-width: 44px;
+	min-height: 44px;
+	justify-content: center;
+}
+.is-mobile .cinevault-detail-actions button.mod-cta { min-height: 44px; }
+
+@container (max-width: 640px) {
+	.cinevault-detail-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.cinevault-detail-sidebar {
+		display: none;
+	}
+
+	.cinevault-detail-header {
+		gap: var(--cv-space-3);
+		padding: 0 var(--cv-space-3);
+		margin-top: -2.5em;
+	}
+
+	.cinevault-detail-poster {
+		width: 110px;
+		min-height: 165px;
+	}
+
+	.cinevault-detail-info {
+		padding-top: 2.75em;
+	}
+
+	.cinevault-detail-grid {
+		padding: 0 var(--cv-space-3);
+	}
+
+	.cinevault-detail-actions {
+		margin-top: var(--cv-space-2);
+	}
+}
+
+/* -- Metadata review -- */
 /* Phones: full screen, footer pinned, bigger tap targets. */
 .is-phone .cinevault-review-modal {
 	width: 100vw;
@@ -1207,4 +1206,15 @@
 .is-mobile .cinevault-review-field-label {
 	min-width: 0;
 	flex-basis: 100%;
+}
+
+/* =====================================================================
+   8. Motion
+   ===================================================================== */
+
+.cinevault-detail-refresh.is-loading svg { animation: cinevault-spin 0.9s linear infinite; }
+@keyframes cinevault-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+	.cinevault-detail-refresh.is-loading svg { animation: none; }
+	.cinevault-detail-refresh.is-loading { opacity: 0.5; }
 }
