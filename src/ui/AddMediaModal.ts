@@ -1,4 +1,4 @@
-import { App, Modal, Notice } from "obsidian";
+import { App, Modal, Notice, setIcon } from "obsidian";
 import { TmdbClient } from "../api/tmdb-client";
 import { friendlyTmdbErrorMessage, TmdbService } from "../api/tmdb-service";
 import type { TMDBDetails, TMDBSearchResult } from "../api/tmdb-types";
@@ -36,6 +36,7 @@ export class AddMediaModal extends Modal {
 	private loadingDetails = false;
 
 	private watchFields: WatchDetailsFieldsController | null = null;
+	private backBtn: HTMLElement | null = null;
 	// Captured whenever the user navigates away from the rate screen, so
 	// going back to "confirm" and forward to "rate" again doesn't lose
 	// what they'd already typed.
@@ -64,6 +65,8 @@ export class AddMediaModal extends Modal {
 	private render(): void {
 		const { contentEl } = this;
 		contentEl.empty();
+		this.backBtn?.remove();
+		this.backBtn = null;
 		this.resultsEl = null;
 		this.watchFields = null;
 
@@ -419,11 +422,20 @@ export class AddMediaModal extends Modal {
 	// ==== shared =============================================================
 
 	private renderBackLink(onBack: () => void): void {
-		const backBtn = this.contentEl.createEl("button", { text: "← Back", cls: "cinevault-back-link" });
-		backBtn.type = "button";
-		backBtn.addEventListener("click", () => {
+		const header = this.titleEl.parentElement ?? this.modalEl;
+		const backBtn = header.createDiv({ cls: "modal-header-button mod-start clickable-icon cinevault-back", attr: { role: "button", "aria-label": "Back", tabindex: "0" } });
+		setIcon(backBtn, "chevron-left");
+		this.backBtn = backBtn;
+		const go = () => {
 			onBack();
 			this.render();
+		};
+		backBtn.addEventListener("click", go);
+		backBtn.addEventListener("keydown", (evt) => {
+			if (evt.key === "Enter" || evt.key === " ") {
+				evt.preventDefault();
+				go();
+			}
 		});
 	}
 }

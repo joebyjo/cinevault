@@ -123,22 +123,6 @@ body {
 
 /* ---- confirm / rate screens ---- */
 
-.cinevault-back-link {
-	background: none;
-	border: none;
-	box-shadow: none;
-	color: var(--text-muted);
-	cursor: pointer;
-	padding: 0;
-	margin-bottom: 0.75em;
-	font-size: 0.9em;
-}
-
-.cinevault-back-link:hover {
-	color: var(--text-normal);
-	background: none;
-}
-
 .cinevault-rate-header {
 	display: flex;
 	align-items: center;
@@ -1051,6 +1035,10 @@ button.cinevault-trailer-button:hover {
 	border-top: 1px solid var(--background-modifier-border);
 }
 
+.modal-header:has(> .cinevault-back) {
+	min-height: 36px;
+}
+
 /* =====================================================================
    6. Settings
    ===================================================================== */
@@ -1104,20 +1092,6 @@ button.cinevault-trailer-button:hover {
 
 .is-phone .cinevault-result-poster {
 	width: 40px;
-}
-
-/* `button.` outranks Obsidian's mobile button styling, which turned this into a full-width pill. */
-.is-mobile button.cinevault-back-link {
-	display: flex;
-	align-self: flex-start;
-	align-items: center;
-	width: auto;
-	min-height: var(--cv-tap);
-	padding: 0 var(--cv-space-2) 0 0;
-	background: none;
-	box-shadow: none;
-	border: none;
-	color: var(--text-muted);
 }
 
 /* Confirm screen: poster above the details. */
