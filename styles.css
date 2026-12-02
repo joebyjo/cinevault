@@ -1076,14 +1076,21 @@ button.cinevault-trailer-button:hover {
 /* -- Library -- */
 /* Narrow panes and phones. */
 @container (max-width: 520px) {
-	/* Toolbar: full-width search, then one evenly spaced row of icon buttons. */
+	/* Toolbar: one row — search fills the space, tools sit in a compact pill beside it. */
+	.cinevault-library-toolbar {
+		flex-wrap: nowrap;
+	}
+
 	.cinevault-library-search {
-		flex-basis: 100%;
+		flex: 1 1 0;
 	}
 
 	.cinevault-library-tools {
-		width: 100%;
-		justify-content: space-between;
+		flex-shrink: 0;
+		gap: 0;
+		padding: 2px;
+		border-radius: var(--radius-m);
+		background: var(--background-modifier-hover);
 	}
 
 	.cinevault-layout-toggle {
@@ -1092,7 +1099,7 @@ button.cinevault-trailer-button:hover {
 	}
 
 	.cinevault-layout-toggle .is-active {
-		background: var(--background-modifier-hover);
+		background: var(--background-primary);
 		box-shadow: none;
 	}
 
@@ -1127,9 +1134,8 @@ button.cinevault-trailer-button:hover {
 	}
 
 	.cinevault-tab-button.is-active {
-		background: var(--background-primary);
-		color: var(--text-normal);
-		box-shadow: var(--shadow-s);
+		background: var(--interactive-accent);
+		color: var(--text-on-accent);
 	}
 
 	/* Grid: three columns, title + one short meta line so cards stay even. */
@@ -1171,14 +1177,15 @@ button.cinevault-trailer-button:hover {
 	}
 }
 
-/* Touch devices: 44px tap targets, no sticky hover effects. */
-.is-mobile .cinevault-tool-button,
+/* Toolbar icons are 40px: they sit packed in one pill, so a slightly smaller target keeps the row on one line. */
 .is-mobile .cinevault-library-search {
-	min-height: var(--cv-tap);
+	min-height: 40px;
 }
 
 .is-mobile .cinevault-tool-button {
-	min-width: var(--cv-tap);
+	width: 40px;
+	height: 40px;
+	padding: 0;
 	justify-content: center;
 }
 
@@ -1214,6 +1221,7 @@ button.cinevault-trailer-button:hover {
 
 .is-phone .cinevault-add-tool {
 	display: flex;
+	margin-left: 2px;
 	color: var(--text-on-accent);
 	background: var(--interactive-accent);
 }
