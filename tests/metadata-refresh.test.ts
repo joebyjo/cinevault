@@ -26,3 +26,24 @@ describe("refreshAll auth failure", () => {
 		expect(applyMetadataPatch).not.toHaveBeenCalled();
 	});
 });
+
+describe("review flow", () => {
+	it("dry run plans changes without writing; applyPlanned writes only the selection", async () => {
+		const entries = [{ id: "e1", title: "T1", tmdbId: 1, mediaType: "movie", overview: "old", genres: ["Drama"] }];
+		const applyMetadataPatch = vi.fn();
+		const repo = { getAll: () => entries, getById: () => undefined, applyMetadataPatch };
+		const registry = new MetadataFieldRegistry();
+		registry.registerAll(METADATA_FIELDS);
+		const provider = { id: "tmdb" as const, isConfigured: () => true, fetch: async () => ({ overview: "new", genres: ["Drama", "Crime"] }) };
+		const service = new MetadataRefreshService(repo as never, registry, [provider as never]);
+
+		const report = await service.refreshAll({ dryRun: true });
+		expect(applyMetadataPatch).not.toHaveBeenCalled();
+		expect(report.planned).toHaveLength(1);
+		const changes = report.planned[0].changes;
+		expect(changes.map((c) => c.fieldId).sort()).toEqual(["genres", "overview"]);
+
+		await service.applyPlanned("e1", changes.filter((c) => c.fieldId === "genres"));
+		expect(applyMetadataPatch).toHaveBeenCalledWith("e1", { genres: ["Drama", "Crime"] });
+	});
+});

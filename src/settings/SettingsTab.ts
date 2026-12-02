@@ -152,16 +152,9 @@ export class CineVaultSettingTab extends PluginSettingTab {
 		this.section(containerEl, "Metadata", "Movie and TV data fetched from TMDB.");
 
 		new Setting(containerEl)
-			.setName("Preview metadata changes")
-			.setDesc("Shows what a refresh would change, without editing notes.")
-			.addButton((button) => button.setButtonText("Preview…").onClick(() => void this.plugin.refreshLibraryMetadata(true)));
-
-		new Setting(containerEl)
-			.setName("Refresh all metadata")
-			.setDesc("Fetches TMDB data for every title. Your ratings, dates and notes are never touched.")
-			.addButton((button) => button.setButtonText("Refresh…").setWarning().onClick(() => {
-				this.confirm("Refresh all metadata?", `This fetches TMDB data for ${this.entryCount()} and updates changed fields.`, "Refresh", () => void this.plugin.refreshLibraryMetadata(false));
-			}));
+			.setName("Check for updates")
+			.setDesc("Fetches the latest TMDB data and lets you review every change before it's written. Your ratings, dates and notes are never touched.")
+			.addButton((button) => button.setButtonText("Check…").setCta().onClick(() => void this.plugin.reviewMetadataChanges()));
 	}
 
 	private renderImportExport(containerEl: HTMLElement): void {

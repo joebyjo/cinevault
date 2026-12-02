@@ -62,9 +62,20 @@ export function assertMetadataCompleteness(): void {
 }
 
 export type MetadataPatch = Record<string, unknown>;
-export function diffMetadata(fields: readonly MetadataField[], entry: MediaEntry, payload: ProviderPayload, missingDataPolicy: "keep" | "clear" = "keep"): { patch: MetadataPatch; changed: string[] } {
+
+/** One field's pending change: values for display, plus the frontmatter patch that applies it. */
+export interface FieldChange {
+	fieldId: string;
+	label: string;
+	before: unknown;
+	after: unknown;
+	patch: MetadataPatch;
+}
+
+export function diffMetadata(fields: readonly MetadataField[], entry: MediaEntry, payload: ProviderPayload, missingDataPolicy: "keep" | "clear" = "keep"): { patch: MetadataPatch; changed: string[]; changes: FieldChange[] } {
 	const patch: MetadataPatch = {};
 	const changed: string[] = [];
+	const changes: FieldChange[] = [];
 	for (const descriptor of fields) {
 		if (descriptor.appliesTo && !descriptor.appliesTo.includes(entry.mediaType)) continue;
 		let next: unknown;
@@ -73,9 +84,11 @@ export function diffMetadata(fields: readonly MetadataField[], entry: MediaEntry
 		if (next === undefined && missingDataPolicy === "keep") continue;
 		const equal = descriptor.equals ?? structuralEqual;
 		if (!equal(previous, next)) {
-			Object.assign(patch, descriptor.toFrontmatter(next));
+			const fieldPatch = descriptor.toFrontmatter(next);
+			Object.assign(patch, fieldPatch);
 			changed.push(descriptor.id);
+			changes.push({ fieldId: descriptor.id, label: descriptor.label, before: previous, after: next, patch: fieldPatch });
 		}
 	}
-	return { patch, changed };
+	return { patch, changed, changes };
 }

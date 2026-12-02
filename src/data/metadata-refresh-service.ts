@@ -1,5 +1,5 @@
 import { TmdbAuthError, TmdbMissingKeyError, TmdbNotFoundError, TmdbRateLimitError } from "../api/tmdb-client";
-import { diffMetadata, type MetadataPatch } from "./metadata";
+import { diffMetadata, type FieldChange, type MetadataPatch } from "./metadata";
 import type { MetadataFieldRegistry, MetadataProvider } from "./metadata-provider";
 import type { LibraryRepository } from "./library-repository";
 import type { MediaEntry } from "./models";
@@ -14,11 +14,15 @@ export interface RefreshOptions {
 	onProgress?: (progress: RefreshProgress) => void;
 }
 export interface RefreshProgress { current: number; total: number; entryId: string; title: string; }
-export interface EntryRefreshResult { entryId: string; changed: boolean; changedFields: string[]; error?: string; notFound?: boolean; skipped?: string; }
+export interface EntryRefreshResult { entryId: string; changed: boolean; changedFields: string[]; changes?: FieldChange[]; error?: string; notFound?: boolean; skipped?: string; }
+/** A title's pending changes, collected by a dry run for review. */
+export interface PlannedEntryChanges { entryId: string; title: string; changes: FieldChange[]; }
 export interface RefreshReport {
 	total: number; refreshed: number; unchanged: number; skipped: number; failed: number; notFound: number;
 	cancelled: boolean; dryRun: boolean; perField: Record<string, number>;
 	failures: { entryId: string; title: string; reason: string }[];
+	/** Filled on dry runs: every title that would change, in library order. */
+	planned: PlannedEntryChanges[];
 }
 
 const CONCURRENCY = 4;
@@ -36,7 +40,7 @@ export class MetadataRefreshService {
 
 	async refreshAll(options: RefreshOptions = {}): Promise<RefreshReport> {
 		const entries = this.repository.getAll();
-		const report: RefreshReport = { total: entries.length, refreshed: 0, unchanged: 0, skipped: 0, failed: 0, notFound: 0, cancelled: false, dryRun: options.dryRun ?? false, perField: {}, failures: [] };
+		const report: RefreshReport = { total: entries.length, refreshed: 0, unchanged: 0, skipped: 0, failed: 0, notFound: 0, cancelled: false, dryRun: options.dryRun ?? false, perField: {}, failures: [], planned: [] };
 		let cursor = 0; let completed = 0;
 		// An auth failure aborts this internal signal so sibling workers stop fetching and never write.
 		const internal = new AbortController();
@@ -51,7 +55,7 @@ export class MetadataRefreshService {
 				const entry = entries[cursor++]; if (!entry) return;
 				try {
 					const result = await this.processEntry(entry, runOptions, completed, entries.length);
-					if (result.skipped) report.skipped++; else if (result.notFound) report.notFound++; else if (result.error) { report.failed++; report.failures.push({ entryId: entry.id, title: entry.title, reason: result.error }); } else if (result.changed) { report.refreshed++; result.changedFields.forEach((id) => report.perField[id] = (report.perField[id] ?? 0) + 1); } else report.unchanged++;
+					if (result.skipped) report.skipped++; else if (result.notFound) report.notFound++; else if (result.error) { report.failed++; report.failures.push({ entryId: entry.id, title: entry.title, reason: result.error }); } else if (result.changed) { report.refreshed++; result.changedFields.forEach((id) => report.perField[id] = (report.perField[id] ?? 0) + 1); if (options.dryRun && result.changes) report.planned.push({ entryId: entry.id, title: entry.title, changes: result.changes }); } else report.unchanged++;
 				} catch (error) {
 					if (error instanceof TmdbAuthError || error instanceof TmdbMissingKeyError) { fatal ??= error; internal.abort(); return; }
 					if (fatal) return;
@@ -77,9 +81,16 @@ export class MetadataRefreshService {
 			}
 		} catch (error) { if (error instanceof TmdbAuthError || error instanceof TmdbMissingKeyError) throw error; return { entryId: entry.id, changed: false, changedFields: [], error: error instanceof Error ? error.message : String(error) }; }
 		const selected = this.fields.getAll().filter((field) => !options.fields || options.fields.includes(field.id));
-		const { patch, changed } = diffMetadata(selected, entry, payload!, options.missingDataPolicy ?? "keep");
+		const { patch, changed, changes } = diffMetadata(selected, entry, payload!, options.missingDataPolicy ?? "keep");
 		if (changed.length && !options.dryRun && !options.signal?.aborted) await this.repository.applyMetadataPatch(entry.id, patch as MetadataPatch);
-		return { entryId: entry.id, changed: changed.length > 0, changedFields: changed };
+		return { entryId: entry.id, changed: changed.length > 0, changedFields: changed, changes };
+	}
+
+	/** Writes reviewed changes exactly as previewed — no refetch. */
+	async applyPlanned(entryId: string, changes: readonly FieldChange[]): Promise<void> {
+		if (!changes.length) return;
+		const patch: MetadataPatch = Object.assign({}, ...changes.map((c) => c.patch));
+		await this.repository.applyMetadataPatch(entryId, patch);
 	}
 }
 

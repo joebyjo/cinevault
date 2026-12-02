@@ -14,6 +14,8 @@ import { ConfirmModal } from "./src/ui/ConfirmModal";
 import type { LibraryTab } from "./src/ui/library-filters";
 import { MetadataFieldRegistry, METADATA_FIELDS, assertMetadataCompleteness } from "./src/data/metadata-registry";
 import { MetadataRefreshService, createTmdbMetadataProvider } from "./src/data/metadata-refresh-service";
+import type { PlannedEntryChanges } from "./src/data/metadata-refresh-service";
+import { MetadataReviewModal } from "./src/ui/MetadataReviewModal";
 
 export default class CineVaultPlugin extends Plugin {
 	settings!: CineVaultSettings;
@@ -289,20 +291,43 @@ export default class CineVaultPlugin extends Plugin {
 		}
 	}
 
-	/** Refreshes TMDB metadata for the whole library; with dryRun, only reports what would change. */
-	async refreshLibraryMetadata(dryRun: boolean): Promise<void> {
+	/** Fetches TMDB data for the whole library without writing, then opens a review of what would change. */
+	async reviewMetadataChanges(): Promise<void> {
 		if (!this.settings.tmdbApiKey) { new Notice("Set a TMDB API key in CineVault settings first."); return; }
 		if (this.metadataRefreshRunning) { new Notice("CineVault is already refreshing metadata."); return; }
 		this.metadataRefreshRunning = true;
 		try {
 			await this.repository.loadAll();
-			const r = await this.runMetadataRefresh(dryRun ? "Previewing metadata" : "Refreshing metadata", dryRun);
-			new Notice(dryRun
-				? `Metadata preview: ${r.refreshed} entries would change; ${r.unchanged} unchanged.`
-				: `Metadata refresh: ${r.refreshed} refreshed, ${r.unchanged} unchanged, ${r.notFound} not found, ${r.failed} failed.`);
+			const report = await this.runMetadataRefresh("Checking for updates", true);
+			if (report.cancelled) { new Notice("Check for updates cancelled."); return; }
+			const problems = report.failed + report.notFound;
+			const problemText = problems ? ` ${problems} couldn't be checked (see console).` : "";
+			if (problems) console.warn("CineVault: titles that couldn't be checked", report.failures);
+			if (!report.planned.length) { new Notice(`Everything is up to date.${problemText}`); return; }
+			if (problemText) new Notice(problemText.trim());
+			new MetadataReviewModal(this.app, report.planned, (selection) => void this.applyReviewedChanges(selection)).open();
 		} catch (err) {
-			console.error("CineVault: metadata refresh failed.", err);
-			new Notice(`CineVault could not ${dryRun ? "preview" : "refresh"} metadata. Check the developer console for details.`);
+			console.error("CineVault: checking for metadata updates failed.", err);
+			new Notice("CineVault could not check for updates. Check the developer console for details.");
 		} finally { this.metadataRefreshRunning = false; }
+	}
+
+	private async applyReviewedChanges(selection: PlannedEntryChanges[]): Promise<void> {
+		if (!selection.length) return;
+		this.metadataRefreshRunning = true;
+		const progress = new Notice("Applying changes…", 0);
+		let failed = 0;
+		try {
+			for (const [i, item] of selection.entries()) {
+				progress.setMessage(`Applying changes ${i + 1}/${selection.length}…`);
+				try { await this.metadataRefresh.applyPlanned(item.entryId, item.changes); }
+				catch (err) { failed++; console.error(`CineVault: couldn't update "${item.title}".`, err); }
+			}
+		} finally {
+			progress.hide();
+			this.metadataRefreshRunning = false;
+		}
+		const done = selection.length - failed;
+		new Notice(`Updated ${done} ${done === 1 ? "title" : "titles"}.${failed ? ` ${failed} failed (see console).` : ""}`);
 	}
 }

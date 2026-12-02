@@ -1034,3 +1034,177 @@
 .cinevault-settings-group > .setting-item:first-of-type { border-top: none; }
 
 .cinevault-settings-footer { margin-top: 2.5em; text-align: center; }
+
+/* ── Metadata review ── */
+.cinevault-review-modal {
+	width: min(720px, 92vw);
+	max-height: 85vh;
+}
+
+.cinevault-review-modal .modal-content {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	flex: 1;
+}
+
+.cinevault-review-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5em;
+	margin-bottom: 0.75em;
+}
+
+.cinevault-review-bulk {
+	display: flex;
+	gap: 0.4em;
+}
+
+.cinevault-review-list {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.cinevault-review-item {
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.cinevault-review-item > summary {
+	display: flex;
+	align-items: center;
+	gap: 0.6em;
+	padding: 0.6em 0.25em;
+	cursor: pointer;
+	list-style: none;
+}
+
+.cinevault-review-item > summary::-webkit-details-marker {
+	display: none;
+}
+
+.cinevault-review-chevron {
+	display: flex;
+	color: var(--text-muted);
+	transition: transform 0.15s ease;
+}
+
+.cinevault-review-item[open] .cinevault-review-chevron {
+	transform: rotate(90deg);
+}
+
+.cinevault-review-item-text {
+	min-width: 0;
+}
+
+.cinevault-review-item-title {
+	font-weight: 600;
+}
+
+.cinevault-review-item-fields {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.cinevault-review-field {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.6em;
+	padding: 0.4em 0.25em 0.4em 2.6em;
+	cursor: pointer;
+}
+
+.cinevault-review-field-body {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 0.75em;
+	min-width: 0;
+}
+
+.cinevault-review-field-label {
+	font-weight: 500;
+	min-width: 8em;
+}
+
+.cinevault-review-field-summary {
+	color: var(--text-muted);
+	overflow-wrap: anywhere;
+}
+
+.cinevault-review-detail {
+	flex-basis: 100%;
+	margin-top: 0.3em;
+	font-size: var(--font-ui-smaller);
+}
+
+.cinevault-review-detail > summary {
+	color: var(--text-accent);
+	cursor: pointer;
+}
+
+.cinevault-review-before,
+.cinevault-review-after {
+	margin-top: 0.35em;
+	padding: 0.4em 0.6em;
+	border-radius: var(--radius-s);
+	white-space: pre-wrap;
+}
+
+.cinevault-review-before {
+	background: rgba(var(--color-red-rgb), 0.1);
+	text-decoration: line-through;
+	text-decoration-color: rgba(var(--color-red-rgb), 0.5);
+}
+
+.cinevault-review-after {
+	background: rgba(var(--color-green-rgb), 0.1);
+}
+
+.cinevault-review-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5em;
+	padding-top: 0.75em;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+/* Phones: full screen, footer pinned, bigger tap targets. */
+.is-phone .cinevault-review-modal {
+	width: 100vw;
+	max-height: none;
+	height: 100%;
+}
+
+.is-phone .cinevault-review-footer {
+	padding-bottom: calc(0.75em + env(safe-area-inset-bottom));
+}
+
+.is-phone .cinevault-review-footer button {
+	flex: 1;
+}
+
+.is-mobile .cinevault-review-item > summary,
+.is-mobile .cinevault-review-field {
+	min-height: 44px;
+}
+
+.is-mobile .cinevault-review-modal input[type="checkbox"] {
+	width: 22px;
+	height: 22px;
+	flex-shrink: 0;
+}
+
+.is-mobile .cinevault-review-field {
+	padding-left: 1.5em;
+}
+
+.is-mobile .cinevault-review-field-label {
+	min-width: 0;
+	flex-basis: 100%;
+}
