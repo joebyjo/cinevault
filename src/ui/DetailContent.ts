@@ -1,4 +1,4 @@
-import { App, Component, MarkdownRenderer, Modal, Notice, Platform, setIcon, setTooltip } from "obsidian";
+import { App, Component, MarkdownRenderer, Menu, Modal, Notice, Platform, setIcon, setTooltip } from "obsidian";
 import { TmdbClient } from "../api/tmdb-client";
 import type { LibraryRepository } from "../data/library-repository";
 import type { EntryRefreshResult } from "../data/metadata-refresh-service";
@@ -128,9 +128,7 @@ export class DetailContent {
 		}
 
 		const infoEl = header.createDiv({ cls: "cinevault-detail-info" });
-		const title = infoEl.createEl("h1");
-		title.appendText(entry.title);
-		if (entry.year) title.createSpan({ text: ` ${entry.year}`, cls: "cinevault-detail-title-year" });
+		infoEl.createEl("h1", { text: entry.title });
 		this.renderMeta(infoEl, entry);
 		this.renderGenres(infoEl, entry);
 		const creditLabel = entry.mediaType === "movie" ? "Directed by" : "Created by";
@@ -152,7 +150,7 @@ export class DetailContent {
 							entry.numberOfEpisodes ? ` · ${entry.numberOfEpisodes} episodes` : ""
 					  }`
 					: null;
-		const meta = [entry.mediaType === "movie" ? "Movie" : "TV Show", extent, entry.originalLanguage && languageName(entry.originalLanguage.iso)].filter(
+		const meta = [entry.year ? String(entry.year) : null, entry.mediaType === "movie" ? "Movie" : "TV Show", extent, entry.originalLanguage && languageName(entry.originalLanguage.iso)].filter(
 			(value): value is string => Boolean(value)
 		);
 		if (meta.length) container.createDiv({ text: meta.join(" · "), cls: "cinevault-detail-meta" });
@@ -284,6 +282,18 @@ export class DetailContent {
 			watchedBtn.addEventListener("click", () => this.openMarkAsWatchedModal(entry));
 		}
 
+		// Phones: secondary actions go in a ⋯ menu so the row fits on one line.
+		if (Platform.isPhone) {
+			const more = this.createIconButton(actions, "more-horizontal", "More actions", () => {
+				const menu = new Menu();
+				menu.addItem((i) => i.setTitle("Open note").setIcon("file-text").onClick(() => void this.openNote(entry)));
+				menu.addItem((i) => i.setTitle("Refresh metadata").setIcon("refresh-cw").onClick(() => void this.handleRefresh(entry, more)));
+				menu.addSeparator();
+				menu.addItem((i) => i.setTitle("Delete").setIcon("trash-2").setWarning(true).onClick(() => this.confirmDelete(entry)));
+				menu.showAtPosition({ x: more.getBoundingClientRect().left, y: more.getBoundingClientRect().bottom });
+			}, "cinevault-detail-more cinevault-detail-refresh");
+			return;
+		}
 		this.createIconButton(actions, "file-text", "Open note", () => void this.openNote(entry));
 		const refreshBtn = this.createIconButton(actions, "refresh-cw", "Refresh metadata", () => void this.handleRefresh(entry, refreshBtn), "cinevault-detail-refresh");
 		this.createIconButton(actions, "trash-2", "Delete", () => this.confirmDelete(entry), "cinevault-detail-delete");

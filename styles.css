@@ -591,8 +591,9 @@ body {
 
 .cinevault-detail-poster {
 	flex-shrink: 0;
+	align-self: flex-start;
 	width: 160px;
-	min-height: 210px;
+	aspect-ratio: 2 / 3;
 	border-radius: var(--radius-m);
 	overflow: hidden;
 	background: var(--background-modifier-border);
@@ -602,6 +603,7 @@ body {
 .cinevault-detail-poster img {
 	width: 100%;
 	height: 100%;
+	object-fit: cover;
 	display: block;
 }
 
@@ -621,7 +623,6 @@ body {
 	overflow: hidden;
 }
 
-.cinevault-detail-title-year,
 .cinevault-detail-meta,
 .cinevault-detail-credit,
 .cinevault-detail-status-muted {
@@ -746,7 +747,8 @@ button.cinevault-trailer-button:hover {
 	outline-offset: 2px;
 }
 
-.cinevault-detail-delete {
+.cinevault-detail-delete,
+.cinevault-detail-more {
 	margin-left: auto;
 }
 
@@ -1233,13 +1235,70 @@ button.cinevault-trailer-button:hover {
 }
 
 /* -- Detail -- */
-/* Touch devices: 44px tap targets in the action row. */
 .is-mobile .cinevault-detail-actions .clickable-icon {
-	min-width: 44px;
-	min-height: 44px;
+	min-width: var(--cv-tap);
+	min-height: var(--cv-tap);
 	justify-content: center;
 }
-.is-mobile .cinevault-detail-actions button.mod-cta { min-height: 44px; }
+.is-mobile .cinevault-detail-actions button.mod-cta { min-height: var(--cv-tap); }
+
+.is-phone .modal-container:has(> .cinevault-detail-modal) {
+	padding: 0;
+}
+
+.is-phone .modal.cinevault-detail-modal {
+	max-width: none;
+	margin: 0;
+	border: none;
+	width: 100vw;
+	height: 100%;
+	max-height: none;
+	padding: 0;
+	border-radius: 0;
+}
+
+.is-phone .cinevault-detail-modal .modal-header {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	min-height: 0;
+	padding: 0;
+	margin: 0;
+	background: none;
+	border: none;
+	pointer-events: none;
+}
+
+.is-phone .cinevault-detail-modal .modal-close-button {
+	position: absolute;
+	pointer-events: auto;
+	top: calc(var(--cv-space-2) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+	right: var(--cv-space-2);
+	width: var(--cv-tap);
+	height: var(--cv-tap);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--background-primary);
+	box-shadow: var(--shadow-s);
+}
+
+/* No backdrop: push the header below the status bar and the floating ✕. */
+.is-phone .cinevault-detail-modal-body > .cinevault-detail-header:first-child {
+	margin-top: calc(var(--cv-tap) + var(--cv-space-3) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+}
+
+.is-phone .cinevault-detail-modal .cinevault-detail-modal-body {
+	padding: 0;
+	margin: 0;
+	flex: 1;
+	min-height: 0;
+}
+
+.is-phone .cinevault-detail-modal-body,
+.is-phone .cinevault-detail-view {
+	padding-bottom: calc(80px + var(--cv-safe-bottom));
+}
 
 @container (max-width: 640px) {
 	.cinevault-detail-grid {
@@ -1256,9 +1315,84 @@ button.cinevault-trailer-button:hover {
 		margin-top: -2.5em;
 	}
 
+	.cinevault-detail-header {
+		display: grid;
+		grid-template-columns: 96px minmax(0, 1fr);
+		grid-template-rows: 1fr auto;
+		gap: 0 var(--cv-space-3);
+	}
+
+	.cinevault-detail-genres {
+		margin: var(--cv-space-3) 0 var(--cv-space-1);
+	}
+
+	.cinevault-detail-credit,
+	.cinevault-detail-status {
+		margin-top: var(--cv-space-1);
+	}
+
+	.cinevault-detail-header:first-child {
+		margin-top: var(--cv-space-3);
+	}
+
+	.cinevault-trailer-button-compact {
+		justify-self: start;
+	}
+
+	.cinevault-detail-info {
+		display: contents;
+	}
+
 	.cinevault-detail-poster {
-		width: 110px;
-		min-height: 165px;
+		width: 96px;
+		grid-row: 1 / span 2;
+	}
+
+	.cinevault-detail-info h1 {
+		grid-column: 2;
+		align-self: end;
+	}
+
+	.cinevault-detail-meta {
+		grid-column: 2;
+		align-self: start;
+	}
+
+	.cinevault-detail-info > :not(h1, .cinevault-detail-meta) {
+		grid-column: 1 / -1;
+	}
+
+	.cinevault-detail-backdrop {
+		aspect-ratio: 16 / 9;
+	}
+
+	.cinevault-detail-genres {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.cinevault-detail-genre {
+		flex-shrink: 0;
+	}
+
+	.cinevault-detail-actions {
+		flex-wrap: nowrap;
+		gap: var(--cv-space-1);
+	}
+
+	.cinevault-cast-chip {
+		width: 84px;
+		flex-basis: 84px;
+	}
+
+	.cinevault-cast-name {
+		white-space: normal;
+		display: -webkit-box;
+		line-clamp: 2;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		line-height: 1.25;
 	}
 
 	.cinevault-detail-info {
@@ -1275,7 +1409,6 @@ button.cinevault-trailer-button:hover {
 }
 
 /* -- Metadata review -- */
-/* Phones: full screen, footer pinned, bigger tap targets. */
 .is-phone .cinevault-review-modal {
 	width: 100vw;
 	max-height: none;
