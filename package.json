@@ -9,7 +9,7 @@
     "test": "vitest run"
   },
   "keywords": [],
-  "author": "",
+  "author": "Joe Byjo",
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^20.11.0",

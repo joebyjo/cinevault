@@ -26,7 +26,6 @@ export default class CineVaultPlugin extends Plugin {
 	metadataRefresh!: MetadataRefreshService;
 
 	async onload(): Promise<void> {
-		console.log("CineVault: loading");
 
 		await this.loadSettings();
 
@@ -85,26 +84,26 @@ export default class CineVaultPlugin extends Plugin {
 		});
 
 		this.addCommand({
-			id: "cinevault-open-library",
-			name: "CineVault: Open Library",
+			id: "open-library",
+			name: "Open Library",
 			callback: () => this.activateLibraryView(),
 		});
 
 		this.addCommand({
-			id: "cinevault-open-watchlist",
-			name: "CineVault: Open Watchlist",
+			id: "open-watchlist",
+			name: "Open Watchlist",
 			callback: () => this.activateLibraryView("watchlist"),
 		});
 
 		this.addCommand({
-			id: "cinevault-open-watched",
-			name: "CineVault: Open Watched",
+			id: "open-watched",
+			name: "Open Watched",
 			callback: () => this.activateLibraryView("watched"),
 		});
 
 		this.addCommand({
-			id: "cinevault-add-media",
-			name: "CineVault: Add movie or TV show",
+			id: "add-media",
+			name: "Add movie or TV show",
 			callback: () => this.openAddMediaModal(),
 		});
 
@@ -112,7 +111,6 @@ export default class CineVaultPlugin extends Plugin {
 
 	onunload(): void {
 		this.tmdbService?.cancelPendingSearch();
-		console.log("CineVault: unloading");
 	}
 
 	async loadSettings(): Promise<void> {
@@ -219,7 +217,6 @@ export default class CineVaultPlugin extends Plugin {
 	private async loadLibrary(): Promise<void> {
 		try {
 			const { entries, skippedCount } = await this.repository.loadAll();
-			console.log(`CineVault: loaded ${entries.length} library entries.`);
 			if (skippedCount > 0) {
 				new Notice(
 					`CineVault: ${skippedCount} file(s) in your library folder couldn't be read and were skipped. Check the developer console for details.`
@@ -252,7 +249,6 @@ export default class CineVaultPlugin extends Plugin {
 					`${report.alreadyExists.length} already existed, ${report.couldNotMatch.length} unmatched, ` +
 					`${report.failed.length} failed, ${report.manualReview.length} need manual review.`
 			);
-			console.log("CineVault: Notion import report", report);
 		} catch (err) {
 			console.error("CineVault: Notion import failed.", err);
 			new Notice("CineVault could not import the Notion database. Check the developer console for details.");

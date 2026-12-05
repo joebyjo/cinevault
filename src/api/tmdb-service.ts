@@ -146,7 +146,7 @@ export class TmdbService {
 			await this.client.verifyApiKey();
 			return { ok: true };
 		} catch (err) {
-			console.log(err);
+			console.error("CineVault: TMDB key check failed.", err);
 			return { ok: false, message: friendlyTmdbErrorMessage(err) };
 		}
 	}

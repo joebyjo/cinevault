@@ -26,12 +26,6 @@ export interface MediaEntry {
 
 	status: WatchStatus;
 	rating: number | null; // current/overall rating, see isValidRating()
-	/**
-	 * The maximum-rating setting in effect when `rating` was recorded
-	 * (e.g. 5, 10). Null exactly when rating is null. Never changed except
-	 * when the rating itself is re-recorded — see ARCHITECTURE.md's note
-	 * on preserving original rating scale.
-	 */
 	ratingScale: number | null;
 	watchedDate: string | null; // most recent (or only) watch date, ISO date
 	watchCount: number;

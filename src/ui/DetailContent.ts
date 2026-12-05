@@ -92,7 +92,7 @@ export class DetailContent {
 		const entry = this.getCurrentEntry();
 		if (!entry) {
 			container.createEl("p", {
-				text: "This title couldn't be found — it may have been deleted.",
+				text: "This title couldn't be found, it may have been deleted.",
 				cls: "cinevault-hint",
 			});
 			return;

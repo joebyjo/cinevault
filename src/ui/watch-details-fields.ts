@@ -45,7 +45,7 @@ export function renderWatchDetailsFields(
 
 	new Setting(container)
 		.setName("Review")
-		.setDesc("Optional. Plain Markdown — you can keep writing in the note afterward.")
+		.setDesc("Optional. Supports plain Markdown")
 		.addTextArea((ta) => {
 			ta.setPlaceholder("What did you think?");
 			ta.setValue(review);

@@ -51,7 +51,7 @@ export class AddRewatchModal extends Modal {
 
 		new Setting(contentEl)
 			.setName("Note")
-			.setDesc("Optional, one line — added to the Watch Log.")
+			.setDesc("Optional, one line added to the Watch Log.")
 			.addText((text) => {
 				text.onChange((value) => {
 					note = value;
