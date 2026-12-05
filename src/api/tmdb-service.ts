@@ -184,7 +184,7 @@ function normalizeMovieDetails(raw: TMDBRawMovieDetails): TMDBMovieDetails {
 		cast: normalizeMovieCast(raw.credits?.cast),
 		originalLanguage: normalizeMovieLanguage(raw),
 		trailerKey: normalizeTrailer(raw.videos?.results),
-		similar: normalizeSimilar(raw.similar?.results, "movie"),
+		similar: normalizeSimilar(raw.recommendations?.results, "movie"),
 	};
 }
 
@@ -204,7 +204,7 @@ function normalizeTvDetails(raw: TMDBRawTVDetails): TMDBTVDetails {
 		cast: normalizeTvCast(raw.aggregate_credits?.cast),
 		originalLanguage: normalizeTvLanguage(raw),
 		trailerKey: normalizeTrailer(raw.videos?.results),
-		similar: normalizeSimilar(raw.similar?.results, "tv"),
+		similar: normalizeSimilar(raw.recommendations?.results, "tv"),
 	};
 }
 

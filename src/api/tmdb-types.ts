@@ -101,7 +101,7 @@ export interface TMDBRawMovieDetails {
 	spoken_languages?: { iso_639_1: string; english_name: string }[];
 	credits?: { crew: TMDBCrewMember[]; cast: TMDBRawCastMember[] };
 	videos?: { results: TMDBRawVideo[] };
-	similar?: { results: TMDBRawSimilarItem[] };
+	recommendations?: { results: TMDBRawSimilarItem[] };
 }
 
 export interface TMDBRawTVDetails {
@@ -119,7 +119,7 @@ export interface TMDBRawTVDetails {
 	languages?: string[];
 	aggregate_credits?: { cast: TMDBRawTVCastMember[] };
 	videos?: { results: TMDBRawVideo[] };
-	similar?: { results: TMDBRawSimilarItem[] };
+	recommendations?: { results: TMDBRawSimilarItem[] };
 }
 
 // ---- Normalized, app-facing shapes ---------------------------------------

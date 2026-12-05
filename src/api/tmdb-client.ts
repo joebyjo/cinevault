@@ -118,13 +118,13 @@ export class TmdbClient {
 
 	getMovieDetails(tmdbId: number): Promise<TMDBRawMovieDetails> {
 		return this.request<TMDBRawMovieDetails>(`/movie/${tmdbId}`, {
-			append_to_response: "credits,videos,similar",
+			append_to_response: "credits,videos,recommendations",
 		});
 	}
 
 	getTvDetails(tmdbId: number): Promise<TMDBRawTVDetails> {
 		return this.request<TMDBRawTVDetails>(`/tv/${tmdbId}`, {
-			append_to_response: "aggregate_credits,videos,similar",
+			append_to_response: "aggregate_credits,videos,recommendations",
 		});
 	}
 
