@@ -35,9 +35,9 @@ By default notes go in `Movies & TV/`, split into `Movies` and `TV Shows`. You c
 
 | Command | What it does |
 | --- | --- |
-| Open Library | Opens the library view |
-| Open Watchlist | Opens the library on the Watchlist tab |
-| Open Watched | Opens the library on the Watched tab |
+| Open library | Opens the library view |
+| Open watchlist | Opens the library on the Watchlist tab |
+| Open watched | Opens the library on the Watched tab |
 | Add movie or TV show | Searches TMDB and adds a title |
 
 ## Settings

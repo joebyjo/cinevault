@@ -50,7 +50,7 @@ export default class CineVaultPlugin extends Plugin {
 		);
 		this.registerEvent(
 			this.app.workspace.on("file-open", () => {
-				this.openCineVaultNoteInReadingView(this.app.workspace.activeLeaf);
+				this.openCineVaultNoteInReadingView(this.app.workspace.getMostRecentLeaf());
 			})
 		);
 
@@ -76,7 +76,7 @@ export default class CineVaultPlugin extends Plugin {
 		// finished loading — see loadLibrary() below for why.
 		this.app.workspace.onLayoutReady(() => {
 			this.loadLibrary();
-			this.openCineVaultNoteInReadingView(this.app.workspace.activeLeaf);
+			this.openCineVaultNoteInReadingView(this.app.workspace.getMostRecentLeaf());
 		});
 
 		this.addRibbonIcon("clapperboard", "Open CineVault library", () => {
@@ -85,19 +85,19 @@ export default class CineVaultPlugin extends Plugin {
 
 		this.addCommand({
 			id: "open-library",
-			name: "Open Library",
+			name: "Open library",
 			callback: () => this.activateLibraryView(),
 		});
 
 		this.addCommand({
 			id: "open-watchlist",
-			name: "Open Watchlist",
+			name: "Open watchlist",
 			callback: () => this.activateLibraryView("watchlist"),
 		});
 
 		this.addCommand({
 			id: "open-watched",
-			name: "Open Watched",
+			name: "Open watched",
 			callback: () => this.activateLibraryView("watched"),
 		});
 

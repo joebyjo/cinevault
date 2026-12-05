@@ -1,7 +1,7 @@
 {
   "id": "cinevault",
   "name": "CineVault",
-  "version": "0.12.0",
+  "version": "1.0.0",
   "minAppVersion": "1.13.0",
   "description": "Track movies and TV shows locally in your vault, with TMDB-powered search and metadata.",
   "author": "Joe Byjo",

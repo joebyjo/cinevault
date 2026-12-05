@@ -101,7 +101,7 @@ export class LibraryView extends ItemView {
 
 	private renderHeader(container: HTMLElement): void {
 		const header = container.createDiv({ cls: "cinevault-library-header" });
-		header.createEl("h2", { text: "My Library" });
+		header.createEl("h2", { text: "My library" });
 		const addBtn = header.createEl("button", { text: "+ Add", cls: "mod-cta" });
 		addBtn.addEventListener("click", () => this.onAddClick());
 	}

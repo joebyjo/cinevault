@@ -109,7 +109,7 @@ export class DetailContent {
 		const backdropUrl = TmdbClient.imageUrl(entry.backdropPath, "w780");
 		if (!backdropUrl) return null;
 		const backdrop = container.createDiv({ cls: "cinevault-detail-backdrop" });
-		backdrop.style.backgroundImage = `url("${backdropUrl}")`;
+		backdrop.setCssProps({ "--cinevault-backdrop": `url("${backdropUrl}")` });
 		if (entry.trailerKey) this.renderTrailerButton(backdrop, entry.trailerKey);
 		return backdrop;
 	}

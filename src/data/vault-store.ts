@@ -1,4 +1,4 @@
-import { App, getFrontMatterInfo, TFile, TFolder } from "obsidian";
+import { App, getFrontMatterInfo, normalizePath, TFile, TFolder } from "obsidian";
 import { DEFAULT_MAX_RATING, isValidRating, LibraryMigrationReport, MediaEntry, MediaType, WatchStatus } from "./models";
 import type { TMDBCastMember, TMDBSimilarTitle } from "../api/tmdb-types";
 import type { CineVaultSettings } from "../settings/settings";
@@ -67,7 +67,7 @@ export class VaultStore {
 		const fallback = mediaType === "movie" ? "Movies" : "TV Shows";
 		const folderName = sanitizePathSegment(configured, fallback);
 
-		return `${libraryRootFolder}/${folderName}`;
+		return normalizePath(`${libraryRootFolder}/${folderName}`);
 	}
 
 	private async ensureFolder(path: string): Promise<void> {

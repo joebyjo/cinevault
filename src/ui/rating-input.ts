@@ -67,7 +67,7 @@ export function createRatingInput(container: HTMLElement, opts: RatingInputOptio
 		const base = current ?? 0;
 		fillWraps.forEach((fillWrap, i) => {
 			const amount = Math.max(0, Math.min(1, base - i));
-			fillWrap.style.width = `${amount * 100}%`;
+			fillWrap.setCssProps({ "--cinevault-star-fill": `${amount * 100}%` });
 		});
 	}
 

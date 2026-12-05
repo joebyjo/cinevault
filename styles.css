@@ -223,7 +223,7 @@ body {
 
 .cinevault-star-fill-wrap {
 	overflow: hidden;
-	width: 0;
+	width: var(--cinevault-star-fill, 0);
 }
 
 .cinevault-star-fill {
@@ -567,6 +567,7 @@ body {
 
 .cinevault-detail-backdrop {
 	width: 100%;
+	background-image: var(--cinevault-backdrop);
 	aspect-ratio: 16 / 6;
 	background-size: cover;
 	background-position: center 20%;
