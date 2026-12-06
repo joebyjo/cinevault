@@ -1,8 +1,9 @@
 import { App, getFrontMatterInfo, normalizePath, TFile, TFolder } from "obsidian";
-import { DEFAULT_MAX_RATING, isValidRating, LibraryMigrationReport, MediaEntry, MediaType, WatchStatus } from "./models";
+import { DEFAULT_MAX_RATING, isValidRating, LibraryMigrationReport, MediaEntry, MediaType, WatchEntry, WatchStatus } from "./models";
 import type { TMDBCastMember, TMDBSimilarTitle } from "../api/tmdb-types";
 import type { CineVaultSettings } from "../settings/settings";
 import type { MetadataPatch } from "./metadata";
+import { formatWatchLine, parseWatchLog } from "./watch-history";
 
 const SCHEMA_VERSION = 1;
 
@@ -121,7 +122,8 @@ export class VaultStore {
 		await this.ensureFolder(folder);
 
 		const path = this.uniquePath(folder, draft.title, draft.year, draft.tmdbId);
-		const content = serializeNoteContent(draft);
+		const watchLog = draft.watchHistory?.length ? draft.watchHistory.map(formatWatchLine).join("\n") : null;
+		const content = serializeNoteContent(draft, watchLog);
 		await this.app.vault.create(path, content);
 
 		// Deliberately not reading the file back here. Obsidian's
@@ -143,8 +145,9 @@ export class VaultStore {
 		const content = await this.app.vault.cachedRead(file);
 		const body = content.slice(getFrontMatterInfo(content).contentStart);
 		const review = extractMarkedSection(body, REVIEW_START, REVIEW_END);
-
-		return frontmatterToEntry(frontmatter, review, file.path);
+		const entry = frontmatterToEntry(frontmatter, review, file.path);
+		if (entry) entry.watchHistory = parseWatchLog(extractMarkedSection(body, WATCHLOG_START, WATCHLOG_END));
+		return entry;
 	}
 
 	/** Scans the whole library folder. Files that can't be read as CineVault notes are skipped, not thrown. */
@@ -236,15 +239,19 @@ export class VaultStore {
 		});
 	}
 
-	async appendWatchLogLine(file: TFile, line: string): Promise<void> {
+	async editWatchLog(file: TFile, edit: (lines: string[]) => string[]): Promise<WatchEntry[]> {
+		let history: WatchEntry[] = [];
 		await this.app.vault.process(file, (data) => {
 			const info = getFrontMatterInfo(data);
 			const before = data.slice(0, info.contentStart);
 			const body = data.slice(info.contentStart);
 			const existing = extractMarkedSection(body, WATCHLOG_START, WATCHLOG_END) ?? "";
-			const updated = existing ? `${existing}\n${line}` : line;
+			const updated = edit(existing ? existing.split("\n") : []).join("\n");
+			history = parseWatchLog(updated);
+			if (updated === existing) return data;
 			return before + replaceMarkedSection(body, WATCHLOG_START, WATCHLOG_END, "Watch Log", updated);
 		});
+		return history;
 	}
 
 	// ---- delete -----------------------------------------------------------

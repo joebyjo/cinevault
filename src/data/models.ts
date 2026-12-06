@@ -2,13 +2,11 @@ export type MediaType = "movie" | "tv";
 export type WatchStatus = "watchlist" | "watched";
 import type { TMDBCastMember, TMDBLanguage, TMDBSimilarTitle } from "../api/tmdb-types";
 
-/**
- * A single watch event. Not fully used until proper rewatch history lands,
- * but the shape exists now so that feature doesn't require a data migration.
- */
+/** One line of a note's Watch Log: a single dated watch. */
 export interface WatchEntry {
 	date: string; // ISO date, e.g. "2026-09-18"
 	rating?: number;
+	ratingScale?: number;
 	note?: string;
 }
 
@@ -50,7 +48,7 @@ export interface MediaEntry {
 
 	filePath: string; // vault path to the backing note
 
-	/** Reserved for future granular rewatch tracking. Not populated in MVP. */
+	/** Parsed from the note's Watch Log, oldest first. See watch-history.ts. */
 	watchHistory?: WatchEntry[];
 	/** Frontmatter keys not owned by CineVault, retained during migrations. */
 	extraFrontmatter?: Record<string, unknown>;

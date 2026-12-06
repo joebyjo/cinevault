@@ -1,6 +1,7 @@
 import type { TMDBDetails } from "../api/tmdb-types";
 import { IndexCache } from "./index-cache";
-import { isValidRating, MediaEntry, MediaType, WatchStatus } from "./models";
+import { isValidRating, MediaEntry, MediaType, WatchEntry, WatchStatus } from "./models";
+import { currentWatch, formatWatchLine, parseWatchLog, updateWatch } from "./watch-history";
 import { MediaEntryDraft, parseCast, parseSimilar, VaultStore } from "./vault-store";
 import type { MetadataPatch } from "./metadata";
 import type { TFile } from "obsidian";
@@ -165,6 +166,8 @@ export class LibraryRepository {
 			trailerKey: details.trailerKey,
 			similar: details.similar,
 		};
+		const firstWatch = currentWatch(draft);
+		draft.watchHistory = firstWatch ? [firstWatch] : [];
 
 		const entry = await this.vaultStore.createNote(draft);
 		this.entriesById.set(entry.id, entry);
@@ -211,12 +214,17 @@ export class LibraryRepository {
 			fm.rating_scale = ratingScale;
 		});
 		await this.vaultStore.updateReview(file, values.review);
+		const watch = currentWatch({ watchedDate: values.watchedDate, rating, ratingScale });
+		const watchHistory = entry.watchCount === 0 && watch
+			? await this.vaultStore.editWatchLog(file, (lines) => [...lines, formatWatchLine(watch)])
+			: entry.watchHistory;
 
 		return this.applyAndStore({
 			...entry,
 			status: "watched",
 			watchedDate: values.watchedDate,
 			watchCount,
+			watchHistory,
 			rating,
 			ratingScale,
 			review: values.review || null,
@@ -255,8 +263,18 @@ export class LibraryRepository {
 			await this.vaultStore.updateReview(file, updates.review ?? "");
 		}
 
+		// Keep the Watch Log line for this watch in step with an edited date or rating
+		const changes: Partial<WatchEntry> = {};
+		if (updates.watchedDate) changes.date = updates.watchedDate;
+		if (updates.rating !== undefined) Object.assign(changes, { rating: nextRating ?? undefined, ratingScale: nextRatingScale ?? undefined });
+		const from = entry.watchedDate;
+		const watchHistory = from && Object.keys(changes).length
+			? await this.vaultStore.editWatchLog(file, (lines) => updateWatch(lines, from, changes))
+			: entry.watchHistory;
+
 		return this.applyAndStore({
 			...entry,
+			watchHistory,
 			rating: nextRating,
 			ratingScale: nextRatingScale,
 			watchedDate: updates.watchedDate !== undefined ? updates.watchedDate : entry.watchedDate,
@@ -315,12 +333,15 @@ export class LibraryRepository {
 			fm.rating_scale = ratingScale;
 		});
 
-		const stars = rating !== null ? ` — ★${rating.toFixed(1)}/${ratingScale}` : "";
-		const note = opts.note ? ` — ${opts.note}` : "";
-		await this.vaultStore.appendWatchLogLine(file, `- ${date}${stars}${note}`);
+		const thisWatch = { ...currentWatch({ watchedDate: date, rating, ratingScale })!, ...(opts.note ? { note: opts.note } : {}) };
+		const watchHistory = await this.vaultStore.editWatchLog(file, (lines) => {
+			const previous = parseWatchLog(lines.join("\n")).length ? null : currentWatch(entry);
+			return [...lines, ...(previous ? [formatWatchLine(previous)] : []), formatWatchLine(thisWatch)];
+		});
 
 		return this.applyAndStore({
 			...entry,
+			watchHistory,
 			status: "watched",
 			watchedDate: date,
 			watchCount: nextWatchCount,
