@@ -39,6 +39,7 @@ export interface MediaEntry {
 
 	numberOfSeasons?: number; // tv only
 	numberOfEpisodes?: number; // tv only
+	episodeRuntime?: number; // tv only, typical episode length in minutes
 	director?: string; // movies
 	creators?: string[]; // tv
 	cast?: TMDBCastMember[];

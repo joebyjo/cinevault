@@ -1,4 +1,5 @@
 import type { LibraryLayout, SortOption } from "../ui/library-filters";
+import type { StatsRange } from "../data/stats";
 
 export type DetailViewMode = "tab" | "modal";
 
@@ -42,6 +43,9 @@ export interface CineVaultSettings {
 	librarySortReversed: boolean;
 	libraryLayout: LibraryLayout;
 
+	/** Dashboard Stats tab range — remembered between sessions. */
+	statsRange: StatsRange;
+
 	/** Optional Notion integration token used only by the one-time importer. */
 	notionApiToken: string;
 
@@ -62,4 +66,5 @@ export const DEFAULT_SETTINGS: CineVaultSettings = {
 	librarySort: "recently-added",
 	librarySortReversed: false,
 	libraryLayout: "grid",
+	statsRange: "year",
 };

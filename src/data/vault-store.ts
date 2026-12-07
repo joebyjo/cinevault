@@ -220,7 +220,7 @@ export class VaultStore {
 
 	/** Applies provider-owned fields only; unknown, identity, and user fields are ignored. */
 	async updateMetadataFields(file: TFile, patch: MetadataPatch): Promise<void> {
-		const allowed = new Set(["title", "year", "poster_path", "backdrop_path", "genres", "overview", "runtime", "number_of_seasons", "number_of_episodes", "director", "creators", "cast", "original_language", "original_language_name", "trailer_key", "similar"]);
+		const allowed = new Set(["title", "year", "poster_path", "backdrop_path", "genres", "overview", "runtime", "number_of_seasons", "number_of_episodes", "episode_runtime", "director", "creators", "cast", "original_language", "original_language_name", "trailer_key", "similar"]);
 		const safePatch = Object.fromEntries(Object.entries(patch).filter(([key]) => allowed.has(key)));
 		if (!Object.keys(safePatch).length) return;
 		await this.app.fileManager.processFrontMatter(file, (fm) => {
@@ -320,7 +320,7 @@ function frontmatterToEntry(fm: Record<string, unknown>, review: string | null, 
 	const knownKeys = new Set([
 		"tmdb_id", "media_type", "title", "year", "status", "rating", "rating_scale", "watched_date",
 		"watch_count", "date_added", "poster_path", "backdrop_path", "genres", "overview", "runtime",
-		"number_of_seasons", "number_of_episodes", "director", "creators", "schema_version",
+		"number_of_seasons", "number_of_episodes", "episode_runtime", "director", "creators", "schema_version",
 		"cast", "original_language", "original_language_name", "trailer_key", "similar",
 	]);
 	const extraFrontmatter = Object.fromEntries(Object.entries(fm).filter(([key]) => !knownKeys.has(key)));
@@ -344,6 +344,7 @@ function frontmatterToEntry(fm: Record<string, unknown>, review: string | null, 
 		runtime: typeof fm.runtime === "number" ? fm.runtime : null,
 		numberOfSeasons: typeof fm.number_of_seasons === "number" ? fm.number_of_seasons : undefined,
 		numberOfEpisodes: typeof fm.number_of_episodes === "number" ? fm.number_of_episodes : undefined,
+		episodeRuntime: typeof fm.episode_runtime === "number" ? fm.episode_runtime : undefined,
 		director: typeof fm.director === "string" ? fm.director : undefined,
 		creators: Array.isArray(fm.creators) ? fm.creators.filter((c): c is string => typeof c === "string") : undefined,
 		cast: parseCast(fm.cast),
@@ -457,6 +458,7 @@ function buildFrontmatterFields(entry: MediaEntryDraft): Array<[string, unknown]
 	} else {
 		fields.push(["number_of_seasons", entry.numberOfSeasons ?? null]);
 		fields.push(["number_of_episodes", entry.numberOfEpisodes ?? null]);
+		fields.push(["episode_runtime", entry.episodeRuntime ?? null]);
 		fields.push(["creators", entry.creators ?? []]);
 	}
 

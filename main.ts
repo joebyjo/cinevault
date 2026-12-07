@@ -9,6 +9,7 @@ import { AddMediaModal } from "./src/ui/AddMediaModal";
 import { LibraryView, VIEW_TYPE_LIBRARY } from "./src/ui/LibraryView";
 import { DetailView, VIEW_TYPE_DETAIL } from "./src/ui/DetailView";
 import { DetailModal } from "./src/ui/DetailModal";
+import { DashboardTab, DashboardView, VIEW_TYPE_DASHBOARD } from "./src/ui/DashboardView";
 import { NotionImporter } from "./src/data/notion-importer";
 import { ConfirmModal } from "./src/ui/ConfirmModal";
 import type { LibraryTab } from "./src/ui/library-filters";
@@ -68,6 +69,11 @@ export default class CineVaultPlugin extends Plugin {
 		);
 
 		this.registerView(
+			VIEW_TYPE_DASHBOARD,
+			(leaf) => new DashboardView(leaf, this.repository, (entryId) => this.openDetail(entryId), () => this.settings, () => this.saveSettings())
+		);
+
+		this.registerView(
 			VIEW_TYPE_DETAIL,
 			(leaf) => new DetailView(leaf, this.repository, () => this.settings.maxRating, (id) => this.metadataRefresh.refreshEntry(id))
 		);
@@ -87,6 +93,22 @@ export default class CineVaultPlugin extends Plugin {
 			id: "open-library",
 			name: "Open library",
 			callback: () => this.activateLibraryView(),
+		});
+
+		this.addRibbonIcon("layout-dashboard", "Open CineVault dashboard", () => {
+			this.activateDashboardView();
+		});
+
+		this.addCommand({
+			id: "open-dashboard",
+			name: "Open dashboard",
+			callback: () => this.activateDashboardView("discover"),
+		});
+
+		this.addCommand({
+			id: "open-stats",
+			name: "Open stats",
+			callback: () => this.activateDashboardView("stats"),
 		});
 
 		this.addCommand({
@@ -153,26 +175,31 @@ export default class CineVaultPlugin extends Plugin {
 	 * view's setState/getState pair rather than reaching into the view
 	 * instance directly.
 	 */
-	private async activateLibraryView(initialTab?: LibraryTab): Promise<void> {
+	private activateLibraryView(initialTab?: LibraryTab): Promise<void> {
+		return this.showInCineVaultTab(VIEW_TYPE_LIBRARY, initialTab ? { activeTab: initialTab } : undefined);
+	}
+
+	private activateDashboardView(tab?: DashboardTab): Promise<void> {
+		return this.showInCineVaultTab(VIEW_TYPE_DASHBOARD, tab ? { tab } : undefined);
+	}
+
+	/**
+	 * The library and the dashboard share one tab: this reuses a tab already
+	 * showing `type`, else swaps an open library or dashboard tab over to it,
+	 * else opens a new tab. With no `state`, a tab already showing `type`
+	 * keeps its own (the tab it was on).
+	 */
+	private async showInCineVaultTab(type: string, state?: Record<string, unknown>): Promise<void> {
 		const { workspace } = this.app;
-		const existing = workspace.getLeavesOfType(VIEW_TYPE_LIBRARY);
-
-		let leaf: WorkspaceLeaf;
-		if (existing.length > 0) {
-			leaf = existing[0];
-			if (initialTab) {
-				await leaf.setViewState({ type: VIEW_TYPE_LIBRARY, active: true, state: { activeTab: initialTab } });
-			}
-		} else {
-			leaf = workspace.getLeaf("tab");
-			await leaf.setViewState({
-				type: VIEW_TYPE_LIBRARY,
-				active: true,
-				state: initialTab ? { activeTab: initialTab } : undefined,
-			});
+		const leaf: WorkspaceLeaf =
+			workspace.getLeavesOfType(type)[0] ??
+			workspace.getLeavesOfType(VIEW_TYPE_LIBRARY)[0] ??
+			workspace.getLeavesOfType(VIEW_TYPE_DASHBOARD)[0] ??
+			workspace.getLeaf("tab");
+		if (state || leaf.view.getViewType() !== type) {
+			await leaf.setViewState({ type, active: true, state });
 		}
-
-		workspace.revealLeaf(leaf);
+		await workspace.revealLeaf(leaf);
 	}
 
 	/**

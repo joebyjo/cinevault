@@ -113,6 +113,8 @@ export interface TMDBRawTVDetails {
 	backdrop_path: string | null;
 	number_of_seasons: number | null;
 	number_of_episodes: number | null;
+	episode_run_time?: number[];
+	last_episode_to_air?: { runtime: number | null } | null;
 	genres: TMDBGenre[];
 	created_by: { id: number; name: string }[];
 	original_language: string;
@@ -162,6 +164,8 @@ export interface TMDBTVDetails {
 	genres: string[];
 	numberOfSeasons: number | null;
 	numberOfEpisodes: number | null;
+	/** Typical episode length in minutes. */
+	episodeRuntime: number | null;
 	creators: string[];
 	cast: TMDBCastMember[];
 	originalLanguage: TMDBLanguage | null;

@@ -250,7 +250,7 @@ body {
 }
 
 /* =====================================================================
-   3. Library
+   3. Library and dashboard
    ===================================================================== */
 
 .cinevault-library-view {
@@ -554,6 +554,296 @@ body {
 	font-size: 0.85em;
 	text-align: right;
 	white-space: nowrap;
+}
+
+/* ---- dashboard ---- */
+.cinevault-dashboard-view {
+	padding: 1em;
+	container-type: inline-size;
+}
+
+.cinevault-dashboard-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--cv-space-2);
+	margin-bottom: var(--cv-space-3);
+}
+
+.cinevault-dashboard-nav {
+	display: flex;
+	align-items: center;
+	gap: var(--cv-space-1);
+}
+
+/* Segmented control: Discover / Stats uses the accent; the range picker stays neutral. */
+.cinevault-segmented {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	border-radius: var(--radius-m);
+	background: var(--background-modifier-hover);
+}
+
+.cinevault-segmented-button {
+	background: none;
+	border: none;
+	box-shadow: none;
+	padding: 0.35em 0.9em;
+	border-radius: var(--radius-s);
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.cinevault-segmented-button.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.cinevault-stats-range .cinevault-segmented-button.is-active {
+	background: var(--background-primary);
+	color: var(--text-normal);
+}
+
+.cinevault-stat-tiles {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--cv-space-2);
+}
+
+.cinevault-stat-tile,
+.cinevault-heatmap-card,
+.cinevault-insight {
+	padding: var(--cv-space-2) var(--cv-space-3);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+}
+
+.cinevault-stat-value {
+	font-size: 1.5em;
+	font-weight: var(--font-semibold);
+	line-height: 1.3;
+}
+
+.cinevault-stat-label {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.cinevault-stat-note {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	margin-top: 2px;
+}
+
+/* Heatmap: one column per week, Sunday at the top. Cells stretch to fill the
+   width but stop at 20px; narrow panes scroll sideways instead of shrinking. */
+.cinevault-heatmap-card {
+	margin-top: var(--cv-space-2);
+}
+
+.cinevault-heatmap-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--cv-space-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	margin-bottom: var(--cv-space-1);
+}
+
+.cinevault-heatmap-legend {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	font-size: var(--font-ui-smaller);
+}
+
+.cinevault-heatmap-legend .cinevault-heat-cell {
+	width: 10px;
+}
+
+.cinevault-heatmap-scroll {
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.cinevault-heatmap,
+.cinevault-heatmap-months {
+	display: grid;
+	grid-template-columns: repeat(var(--cv-weeks), minmax(10px, 1fr));
+	gap: 3px;
+	min-width: calc(var(--cv-weeks) * 13px);
+	max-width: calc(var(--cv-weeks) * 23px);
+}
+
+.cinevault-heatmap {
+	grid-template-rows: repeat(7, auto);
+	grid-auto-flow: column;
+}
+
+.cinevault-heatmap-months {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	margin-bottom: 2px;
+}
+
+.cinevault-heatmap-months span {
+	grid-row: 1;
+	grid-column: var(--cv-col);
+	white-space: nowrap;
+}
+
+.cinevault-heat-cell {
+	aspect-ratio: 1;
+	border-radius: 2px;
+	background: var(--background-modifier-border);
+}
+
+.cinevault-heat-cell[data-level="1"] { background: color-mix(in srgb, var(--interactive-accent) 35%, transparent); }
+.cinevault-heat-cell[data-level="2"] { background: color-mix(in srgb, var(--interactive-accent) 65%, transparent); }
+.cinevault-heat-cell[data-level="3"] { background: var(--interactive-accent); }
+
+.cinevault-heat-cell.is-pad {
+	visibility: hidden;
+}
+
+.cinevault-heat-cell.is-clickable {
+	cursor: pointer;
+}
+
+.cinevault-heat-cell:focus-visible {
+	outline: 2px solid var(--text-normal);
+	outline-offset: 1px;
+}
+
+/* Insight cards: a sentence, then a small chart. */
+.cinevault-insights {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--cv-space-2);
+	margin-top: var(--cv-space-2);
+}
+
+.cinevault-insight-text {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.cinevault-insight-lead {
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+}
+
+.cinevault-insight.is-empty {
+	grid-column: 1 / -1;
+	color: var(--text-muted);
+}
+
+.cinevault-bars {
+	display: flex;
+	align-items: flex-end;
+	gap: 3px;
+	height: 64px;
+	margin-top: var(--cv-space-2);
+}
+
+.cinevault-bar-col {
+	flex: 1;
+	height: 100%;
+	display: flex;
+	align-items: flex-end;
+}
+
+.cinevault-bar {
+	width: 100%;
+	height: var(--cv-size);
+	min-height: 2px;
+	border-radius: 2px 2px 0 0;
+	background: color-mix(in srgb, var(--interactive-accent) 45%, transparent);
+}
+
+.cinevault-bar.is-top {
+	background: var(--interactive-accent);
+}
+
+.cinevault-bars-axis {
+	display: flex;
+	justify-content: space-between;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	margin-top: 2px;
+}
+
+.cinevault-bars-axis.is-spread span {
+	flex: 1;
+	text-align: center;
+}
+
+.cinevault-hbars {
+	display: grid;
+	gap: 4px;
+	margin-top: var(--cv-space-2);
+}
+
+.cinevault-hbar-row {
+	display: grid;
+	grid-template-columns: minmax(0, 7em) 1fr auto;
+	align-items: center;
+	gap: var(--cv-space-2);
+	font-size: var(--font-ui-small);
+}
+
+.cinevault-hbar-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cinevault-hbar-track {
+	height: 6px;
+	border-radius: 3px;
+	background: var(--background-modifier-border);
+}
+
+.cinevault-hbar {
+	width: var(--cv-size);
+	height: 100%;
+	border-radius: 3px;
+	background: var(--interactive-accent);
+}
+
+.cinevault-hbar-count {
+	color: var(--text-muted);
+}
+
+.cinevault-insight-posters {
+	display: flex;
+	gap: var(--cv-space-1);
+	overflow-x: auto;
+	scrollbar-width: none;
+	margin-top: var(--cv-space-2);
+}
+
+button.cinevault-insight-poster {
+	flex: none;
+	width: 46px;
+	height: auto;
+	aspect-ratio: 2 / 3;
+	padding: 0;
+	overflow: hidden;
+	border-radius: var(--radius-s);
+	background: var(--background-modifier-border);
+	box-shadow: none;
+	font-size: var(--font-ui-smaller);
+	white-space: normal;
+}
+
+.cinevault-insight-poster img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
 }
 
 /* =====================================================================
@@ -1299,6 +1589,45 @@ button.cinevault-trailer-button:hover {
 .is-phone .cinevault-library-view {
 	padding-top: var(--cv-space-2);
 	/* shortcut: 80px is the nav bar's measured height; Obsidian exposes no variable for it. */
+	padding-bottom: calc(80px + var(--cv-safe-bottom));
+}
+
+/* -- Dashboard -- */
+@container (max-width: 520px) {
+	/* Header: Library button and tabs, then the range picker, each full width. */
+	.cinevault-dashboard-nav {
+		width: 100%;
+	}
+
+	.cinevault-dashboard-header .cinevault-segmented {
+		display: flex;
+		flex: 1;
+	}
+
+	.cinevault-dashboard-header .cinevault-segmented-button {
+		flex: 1;
+		padding: 0.35em 0.5em;
+	}
+
+	.cinevault-stat-tiles {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.cinevault-insights {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.is-mobile .cinevault-segmented-button {
+	min-height: 36px;
+}
+
+.is-mobile .cinevault-insight-poster:active {
+	opacity: 0.7;
+}
+
+.is-phone .cinevault-dashboard-view {
+	padding-top: var(--cv-space-2);
 	padding-bottom: calc(80px + var(--cv-safe-bottom));
 }
 

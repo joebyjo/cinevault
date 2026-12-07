@@ -51,12 +51,13 @@ export const METADATA_FIELDS: readonly MetadataField[] = [
 	field({ id: "director", label: "Director", provider: "tmdb", frontmatterKeys: ["director"], appliesTo: ["movie"], extract: (p) => p.mediaType === "movie" ? p.director : undefined, toFrontmatter: (v) => ({ director: v }), read: (e) => e.director }),
 	field({ id: "numberOfSeasons", label: "Seasons", provider: "tmdb", frontmatterKeys: ["number_of_seasons"], appliesTo: ["tv"], extract: (p) => p.mediaType === "tv" ? p.numberOfSeasons : undefined, toFrontmatter: (v) => ({ number_of_seasons: v }), read: (e) => e.numberOfSeasons }),
 	field({ id: "numberOfEpisodes", label: "Episodes", provider: "tmdb", frontmatterKeys: ["number_of_episodes"], appliesTo: ["tv"], extract: (p) => p.mediaType === "tv" ? p.numberOfEpisodes : undefined, toFrontmatter: (v) => ({ number_of_episodes: v }), read: (e) => e.numberOfEpisodes }),
+	field({ id: "episodeRuntime", label: "Episode length", provider: "tmdb", frontmatterKeys: ["episode_runtime"], appliesTo: ["tv"], extract: (p) => p.mediaType === "tv" ? p.episodeRuntime : undefined, toFrontmatter: (v) => ({ episode_runtime: v }), read: (e) => e.episodeRuntime }),
 	field({ id: "creators", label: "Creators", provider: "tmdb", frontmatterKeys: ["creators"], appliesTo: ["tv"], extract: (p) => p.mediaType === "tv" ? p.creators : undefined, toFrontmatter: (v) => ({ creators: v }), read: (e) => e.creators }),
 ];
 
 export function assertMetadataCompleteness(): void {
 	const registered = new Set(METADATA_FIELDS.map((f) => f.id));
-	for (const key of ["title", "year", "posterPath", "backdropPath", "genres", "overview", "runtime", "numberOfSeasons", "numberOfEpisodes", "director", "creators", "cast", "originalLanguage", "trailerKey", "similar"]) {
+	for (const key of ["title", "year", "posterPath", "backdropPath", "genres", "overview", "runtime", "numberOfSeasons", "numberOfEpisodes", "episodeRuntime", "director", "creators", "cast", "originalLanguage", "trailerKey", "similar"]) {
 		if (!registered.has(key)) throw new Error(`TMDB field "${key}" is not registered.`);
 	}
 }

@@ -159,6 +159,7 @@ export class LibraryRepository {
 			runtime: details.mediaType === "movie" ? details.runtime : null,
 			numberOfSeasons: details.mediaType === "tv" ? details.numberOfSeasons ?? undefined : undefined,
 			numberOfEpisodes: details.mediaType === "tv" ? details.numberOfEpisodes ?? undefined : undefined,
+			episodeRuntime: details.mediaType === "tv" ? details.episodeRuntime ?? undefined : undefined,
 			director: details.mediaType === "movie" ? details.director ?? undefined : undefined,
 			creators: details.mediaType === "tv" ? details.creators : undefined,
 			cast: details.cast,
@@ -290,7 +291,7 @@ export class LibraryRepository {
 		const map: Record<string, keyof MediaEntry> = {
 			title: "title", year: "year", poster_path: "posterPath", backdrop_path: "backdropPath",
 			genres: "genres", overview: "overview", runtime: "runtime", number_of_seasons: "numberOfSeasons",
-			number_of_episodes: "numberOfEpisodes", director: "director", creators: "creators", cast: "cast",
+			number_of_episodes: "numberOfEpisodes", episode_runtime: "episodeRuntime", director: "director", creators: "creators", cast: "cast",
 			trailer_key: "trailerKey", similar: "similar",
 		};
 		for (const [key, value] of Object.entries(patch)) {

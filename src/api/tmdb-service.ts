@@ -200,12 +200,20 @@ function normalizeTvDetails(raw: TMDBRawTVDetails): TMDBTVDetails {
 		genres: raw.genres.map((g) => g.name),
 		numberOfSeasons: raw.number_of_seasons,
 		numberOfEpisodes: raw.number_of_episodes,
+		episodeRuntime: normalizeEpisodeRuntime(raw),
 		creators: raw.created_by.map((c) => c.name),
 		cast: normalizeTvCast(raw.aggregate_credits?.cast),
 		originalLanguage: normalizeTvLanguage(raw),
 		trailerKey: normalizeTrailer(raw.videos?.results),
 		similar: normalizeSimilar(raw.recommendations?.results, "tv"),
 	};
+}
+
+// TMDB has stopped filling episode_run_time for many newer shows; the latest episode's length is the fallback.
+function normalizeEpisodeRuntime(raw: TMDBRawTVDetails): number | null {
+	const times = (raw.episode_run_time ?? []).filter((t) => t > 0);
+	if (times.length) return Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+	return raw.last_episode_to_air?.runtime || null;
 }
 
 function normalizeMovieCast(cast: TMDBRawCastMember[] | undefined): TMDBCastMember[] {

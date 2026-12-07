@@ -11,6 +11,7 @@ import {
 	SORT_OPTIONS,
 } from "./library-filters";
 import { renderMediaCard, renderMediaRow } from "./media-card";
+import { VIEW_TYPE_DASHBOARD } from "./DashboardView";
 
 export const VIEW_TYPE_LIBRARY = "cinevault-library-view";
 
@@ -143,6 +144,9 @@ export class LibraryView extends ItemView {
 			btn.toggleClass("is-active", settings.libraryLayout === id);
 			btn.setAttr("aria-pressed", String(settings.libraryLayout === id));
 		}
+
+		// The dashboard takes over this same tab; its own Library button swaps back.
+		this.toolButton(tools, "layout-dashboard", "Dashboard", () => void this.leaf.setViewState({ type: VIEW_TYPE_DASHBOARD, active: true }));
 
 		// Phones hide the header to save height, so + Add lives here (CSS shows it only on phones).
 		this.toolButton(tools, "plus", "Add", () => this.onAddClick()).addClass("cinevault-add-tool", "mod-cta");
