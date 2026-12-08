@@ -5,7 +5,8 @@ import type { MediaEntry } from "../data/models";
 import { addDays, computeStats, LibraryStats, localToday, STATS_RANGES } from "../data/stats";
 import type { TmdbService } from "../api/tmdb-service";
 import type { TriviaService } from "../data/trivia";
-import { DiscoverTab, TitleRef } from "./DiscoverTab";
+import { DiscoverTab, readDiscoverState, TitleRef } from "./DiscoverTab";
+import { renderSegmented } from "./segmented";
 import type { CineVaultSettings } from "../settings/settings";
 import { VIEW_TYPE_LIBRARY } from "./LibraryView";
 
@@ -69,13 +70,13 @@ export class DashboardView extends ItemView {
 	}
 
 	getState(): Record<string, unknown> {
-		return { tab: this.tab, under2h: this.discover.under2h };
+		return { tab: this.tab, discover: this.discover.state };
 	}
 
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
 		await super.setState(state, result);
-		const { tab, under2h } = (state ?? {}) as { tab?: unknown; under2h?: unknown };
-		if (typeof under2h === "boolean") this.discover.under2h = under2h;
+		const { tab, discover } = (state ?? {}) as { tab?: unknown; discover?: unknown };
+		this.discover.state = readDiscoverState(discover, this.discover.state);
 		if (isDashboardTab(tab)) this.tab = tab;
 		this.render();
 	}
@@ -107,7 +108,7 @@ export class DashboardView extends ItemView {
 		setIcon(libraryBtn, "clapperboard");
 		setTooltip(libraryBtn, "Library");
 		libraryBtn.addEventListener("click", () => void this.leaf.setViewState({ type: VIEW_TYPE_LIBRARY, active: true }));
-		this.segmented(nav, "Dashboard section", TABS, this.tab, (id) => {
+		renderSegmented(nav, "Dashboard section", TABS, this.tab, (id) => {
 			this.tab = id;
 			this.app.workspace.requestSaveLayout();
 			this.render();
@@ -115,7 +116,7 @@ export class DashboardView extends ItemView {
 
 		if (this.tab === "stats") {
 			const settings = this.getSettings();
-			this.segmented(header, "Stats range", STATS_RANGES, settings.statsRange, (id) => {
+			renderSegmented(header, "Stats range", STATS_RANGES, settings.statsRange, (id) => {
 				settings.statsRange = id;
 				void this.saveSettings();
 				this.render();
@@ -124,17 +125,6 @@ export class DashboardView extends ItemView {
 		} else {
 			this.discover.render(container.createDiv({ cls: "cinevault-discover" }));
 		}
-	}
-
-	private segmented<T extends string>(parent: HTMLElement, label: string, options: { id: T; label: string }[], active: T, onPick: (id: T) => void): HTMLElement {
-		const group = parent.createDiv({ cls: "cinevault-segmented", attr: { role: "group", "aria-label": label } });
-		for (const opt of options) {
-			const btn = group.createEl("button", { text: opt.label, cls: "cinevault-segmented-button" });
-			btn.toggleClass("is-active", opt.id === active);
-			btn.setAttr("aria-pressed", String(opt.id === active));
-			btn.addEventListener("click", () => onPick(opt.id));
-		}
-		return group;
 	}
 
 	private renderStats(container: HTMLElement): void {

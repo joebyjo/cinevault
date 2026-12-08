@@ -961,6 +961,7 @@ button.cinevault-tonight-poster {
 
 .cinevault-discover-head {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--cv-space-2);
@@ -969,6 +970,27 @@ button.cinevault-tonight-poster {
 .cinevault-discover-head h3 {
 	margin: 0;
 	font-size: 1.1em;
+}
+
+.cinevault-segmented.is-small .cinevault-segmented-button {
+	padding: 0.2em 0.7em;
+	font-size: var(--font-ui-small);
+}
+
+.cinevault-discover-error {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--cv-space-2);
+	margin-top: var(--cv-space-2);
+	color: var(--text-muted);
+}
+
+/* Grey placeholder posters while a TMDB row loads. */
+.cinevault-skeleton-poster {
+	aspect-ratio: 2 / 3;
+	border-radius: var(--radius-m);
+	background: var(--background-modifier-border);
 }
 
 /* Poster rows scroll sideways; the + sits on the poster and is always visible. */
@@ -1843,7 +1865,8 @@ button.cinevault-trailer-button:hover {
 	opacity: 0.7;
 }
 
-.is-mobile .cinevault-tonight-actions button {
+.is-mobile .cinevault-tonight-actions button,
+.is-mobile .cinevault-discover-error button {
 	min-height: var(--cv-tap);
 }
 
@@ -2103,7 +2126,10 @@ button.cinevault-trailer-button:hover {
 .cinevault-detail-refresh.is-loading svg,
 .cinevault-poster-add.is-loading svg { animation: cinevault-spin 0.9s linear infinite; }
 @keyframes cinevault-spin { to { transform: rotate(360deg); } }
+.cinevault-skeleton-poster { animation: cinevault-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes cinevault-pulse { to { opacity: 0.4; } }
 @media (prefers-reduced-motion: reduce) {
+	.cinevault-skeleton-poster { animation: none; }
 	.cinevault-detail-refresh.is-loading svg,
 	.cinevault-poster-add.is-loading svg { animation: none; }
 	.cinevault-detail-refresh.is-loading { opacity: 0.5; }

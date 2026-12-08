@@ -1,5 +1,5 @@
 import { requestUrl } from "obsidian";
-import type { TMDBFindResponse, TMDBRawMovieDetails, TMDBRawTVDetails, TMDBSearchResponse } from "./tmdb-types";
+import type { TMDBFindResponse, TMDBRawMovieDetails, TMDBRawTitleList, TMDBRawTVDetails, TMDBSearchResponse, TmdbMediaKind } from "./tmdb-types";
 
 const TMDB_API_BASE = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
@@ -132,6 +132,22 @@ export class TmdbClient {
 		return this.request<TMDBFindResponse>(`/find/${encodeURIComponent(externalId)}`, {
 			external_source: source,
 		});
+	}
+
+	getTrending(kind: TmdbMediaKind): Promise<TMDBRawTitleList> {
+		return this.request<TMDBRawTitleList>(`/trending/${kind}/week`);
+	}
+
+	getNowPlaying(region: string): Promise<TMDBRawTitleList> {
+		return this.request<TMDBRawTitleList>("/movie/now_playing", { region });
+	}
+
+	getUpcoming(region: string): Promise<TMDBRawTitleList> {
+		return this.request<TMDBRawTitleList>("/movie/upcoming", { region });
+	}
+
+	getRecommendations(kind: TmdbMediaKind, tmdbId: number): Promise<TMDBRawTitleList> {
+		return this.request<TMDBRawTitleList>(`/${kind}/${tmdbId}/recommendations`);
 	}
 
 	verifyApiKey(): Promise<void> {

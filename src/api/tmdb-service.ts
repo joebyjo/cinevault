@@ -13,6 +13,7 @@ import type {
 	TMDBMovieDetails,
 	TMDBRawMovieDetails,
 	TMDBRawSearchItem,
+	TMDBRawTitleList,
 	TMDBRawTVDetails,
 	TMDBSearchResult,
 	TMDBCastMember,
@@ -26,6 +27,13 @@ import type {
 
 const SEARCH_DEBOUNCE_MS = 300;
 const DETAILS_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 1 week
+const LIST_CACHE_TTL_MS = 1000 * 60 * 60 * 6; // trending and cinema lists change daily at most
+
+/** The dashboard's lists of titles. */
+export type TmdbTitleList =
+	| { kind: "trending"; mediaType: TmdbMediaKind }
+	| { kind: "now-playing" | "upcoming"; region: string }
+	| { kind: "recommendations"; mediaType: TmdbMediaKind; tmdbId: number };
 
 interface CachedDetails {
 	fetchedAt: number;
@@ -46,6 +54,7 @@ interface CachedDetails {
 export class TmdbService {
 	private readonly client: TmdbClient;
 	private readonly detailsCache = new Map<string, CachedDetails>();
+	private readonly listCache = new Map<string, { fetchedAt: number; titles: TMDBSimilarTitle[] }>();
 
 	private searchDebounceTimer: number | null = null;
 	// Bumped on every new search call; a resolving search whose sequence no
@@ -130,6 +139,32 @@ export class TmdbService {
 		if (requestOptions.signal?.aborted) throw requestOptions.signal.reason ?? new DOMException("Aborted", "AbortError");
 		this.detailsCache.set(cacheKey, { fetchedAt: Date.now(), details });
 		return details;
+	}
+
+	/** A list already fetched in the last 6 hours, so views can draw it without a loading flash. */
+	peekList(list: TmdbTitleList): TMDBSimilarTitle[] | undefined {
+		const cached = this.listCache.get(JSON.stringify(list));
+		return cached && Date.now() - cached.fetchedAt < LIST_CACHE_TTL_MS ? cached.titles : undefined;
+	}
+
+	/** Fetches (and caches for 6 hours) one of the dashboard's lists. */
+	async getList(list: TmdbTitleList): Promise<TMDBSimilarTitle[]> {
+		const cached = this.peekList(list);
+		if (cached) return cached;
+		let raw: TMDBRawTitleList;
+		let mediaType: TmdbMediaKind = "movie";
+		if (list.kind === "trending") {
+			raw = await this.client.getTrending(list.mediaType);
+			mediaType = list.mediaType;
+		} else if (list.kind === "recommendations") {
+			raw = await this.client.getRecommendations(list.mediaType, list.tmdbId);
+			mediaType = list.mediaType;
+		} else {
+			raw = list.kind === "now-playing" ? await this.client.getNowPlaying(list.region) : await this.client.getUpcoming(list.region);
+		}
+		const titles = normalizeTitles(raw.results, mediaType);
+		this.listCache.set(JSON.stringify(list), { fetchedAt: Date.now(), titles });
+		return titles;
 	}
 
 	/** Resolves an IMDb ID through TMDB's external-ID endpoint. */
@@ -233,12 +268,21 @@ function normalizeTrailer(videos: import("./tmdb-types").TMDBRawVideo[] | undefi
 		?? newest(candidates.filter((v) => !v.official && v.type === "Trailer"))
 		?? newest(candidates.filter((v) => v.type === "Teaser"));
 }
+/** The 3 recommendations saved in each note. */
 function normalizeSimilar(items: import("./tmdb-types").TMDBRawSimilarItem[] | undefined, mediaType: TmdbMediaKind): TMDBSimilarTitle[] {
-	return (items ?? []).slice(0, 3).map((item) => ({
-		tmdbId: item.id, mediaType, title: item.title ?? item.name ?? "Untitled",
-		year: yearFromDateString(item.release_date ?? item.first_air_date),
-		posterPath: item.poster_path,
-	}));
+	return normalizeTitles((items ?? []).slice(0, 3), mediaType).map(({ releaseDate: _, ...title }) => title);
+}
+
+function normalizeTitles(items: import("./tmdb-types").TMDBRawSimilarItem[], mediaType: TmdbMediaKind): TMDBSimilarTitle[] {
+	return items.map((item) => {
+		const releaseDate = item.release_date || item.first_air_date || undefined;
+		return {
+			tmdbId: item.id, mediaType, title: item.title ?? item.name ?? "Untitled",
+			year: yearFromDateString(releaseDate),
+			posterPath: item.poster_path,
+			...(releaseDate ? { releaseDate } : {}),
+		};
+	});
 }
 
 function normalizeMovieLanguage(raw: TMDBRawMovieDetails): TMDBLanguage | null {

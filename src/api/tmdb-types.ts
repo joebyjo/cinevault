@@ -76,6 +76,10 @@ export interface TMDBRawSimilarItem {
 	id: number; title?: string; name?: string; poster_path: string | null;
 	release_date?: string; first_air_date?: string; overview?: string; vote_average?: number;
 }
+/** A page of titles: trending, now playing, upcoming, recommendations. */
+export interface TMDBRawTitleList {
+	results: TMDBRawSimilarItem[];
+}
 export interface TMDBLanguage { iso: string; displayName: string; }
 export interface TMDBCastMember {
 	tmdbPersonId: number;
@@ -86,6 +90,8 @@ export interface TMDBCastMember {
 export interface TMDBSimilarTitle {
 	tmdbId: number; mediaType: TmdbMediaKind; title: string; year: number | null;
 	posterPath: string | null;
+	/** ISO date; only set on lists fetched for the dashboard, never saved to notes. */
+	releaseDate?: string;
 }
 
 export interface TMDBRawMovieDetails {
