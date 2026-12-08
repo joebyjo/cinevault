@@ -1,6 +1,7 @@
 import { Notice, setIcon } from "obsidian";
 import { TmdbClient } from "../api/tmdb-client";
 import { friendlyTmdbErrorMessage, TmdbService, TmdbTitleList } from "../api/tmdb-service";
+import { TmdbMissingKeyError } from "../api/tmdb-client";
 import type { TMDBSimilarTitle, TmdbMediaKind } from "../api/tmdb-types";
 import { becauseYouWatchedSources, pickTonight } from "../data/discover";
 import { DuplicateEntryError, LibraryRepository } from "../data/library-repository";
@@ -271,11 +272,12 @@ export class DiscoverTab {
 			(err) => {
 				if (!body.isConnected) return;
 				if (opts.fallback) return draw(opts.fallback);
-				console.warn(`CineVault: couldn't load ${what}.`, err);
+				if (!(err instanceof TmdbMissingKeyError)) console.warn(`CineVault: couldn't load ${what}.`, err);
 				body.empty();
 				const line = body.createDiv({ cls: "cinevault-discover-error" });
 				line.createSpan({ text: friendlyTmdbErrorMessage(err) });
-				line.createEl("button", { text: "Retry" }).addEventListener("click", () => this.onChange());
+				// Retrying can't help until a key is set in settings.
+				if (!(err instanceof TmdbMissingKeyError)) line.createEl("button", { text: "Retry" }).addEventListener("click", () => this.onChange());
 			}
 		);
 	}

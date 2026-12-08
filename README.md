@@ -17,7 +17,10 @@ Track the movies and TV shows you've watched, or want to watch, as plain Markdow
 - **One note per title.** Your rating, review and watch dates live in its frontmatter, so the data stays yours and works with Dataview, Bases and search.
 - **Library view** with Watchlist and Watched tabs, sorting, filters, and grid or list layouts.
 - **Detail view** with backdrop, cast and recommendations, opened in a tab or a modal.
-- **Rewatches.** Log more than one viewing per title.
+- **Dashboard**, sharing a tab with the library:
+  - **Discover:** tonight's pick from your watchlist, a "Did you know?" fact, recommendations based on titles you loved, what's trending and what's in cinemas. Add any of them to your watchlist in one tap.
+  - **Stats:** watches, hours watched, average rating and streaks, a calendar of watch days, and cards for your busiest month, top genre, rating spread and favourite director or creator.
+- **Rewatches.** Every viewing is logged in the note's Watch Log.
 - **Metadata refresh.** Review changes from TMDB before they are applied.
 - **Notion import** for an existing movie database.
 - Works on desktop and mobile.
@@ -27,7 +30,7 @@ Track the movies and TV shows you've watched, or want to watch, as plain Markdow
 1. Install CineVault and enable it.
 2. Create a free account at [themoviedb.org](https://www.themoviedb.org/) and request an API key under **Settings → API**.
 3. Paste the key into **Settings → CineVault** and click **Test connection**.
-4. Run **CineVault: Add movie or TV show** from the command palette, or open the library from the ribbon.
+4. Run **CineVault: Add movie or TV show** from the command palette, or open the library or dashboard from the ribbon.
 
 By default notes go in `Movies & TV/`, split into `Movies` and `TV Shows`. You can change both in settings.
 
@@ -38,6 +41,8 @@ By default notes go in `Movies & TV/`, split into `Movies` and `TV Shows`. You c
 | Open library | Opens the library view |
 | Open watchlist | Opens the library on the Watchlist tab |
 | Open watched | Opens the library on the Watched tab |
+| Open dashboard | Opens the dashboard on Discover |
+| Open stats | Opens the dashboard on Stats |
 | Add movie or TV show | Searches TMDB and adds a title |
 
 ## Settings
@@ -75,7 +80,7 @@ These only affect new notes. Existing notes stay where they are and are still fo
 
 CineVault makes network requests only to these services:
 
-- **TMDB** (`api.themoviedb.org`, `image.tmdb.org`): searches, title details and images. Requires your own TMDB API key. Your search text and the TMDB IDs of the titles you open are sent to TMDB.
+- **TMDB** (`api.themoviedb.org`, `image.tmdb.org`): searches, title details and images. Requires your own TMDB API key. Your search text and the TMDB IDs of the titles you open are sent to TMDB. When the dashboard's Discover tab is open, CineVault also fetches TMDB's trending list, the cinema listings for your region (taken from your app language), and recommendations for one title you've watched, which sends that title's TMDB ID. These lists are cached for 6 hours.
 - **Notion** (`api.notion.com`): only when you run the Notion import, using the integration token you enter. CineVault reads that one database and never writes to Notion.
 
 Your API key and token are stored in this plugin's `data.json` in your vault. CineVault has no telemetry or analytics, and it sends your notes, ratings and reviews nowhere.
