@@ -114,10 +114,6 @@ export default class CineVaultPlugin extends Plugin {
 			callback: () => this.activateLibraryView(),
 		});
 
-		this.addRibbonIcon("layout-dashboard", "Open CineVault dashboard", () => {
-			this.activateDashboardView();
-		});
-
 		this.addCommand({
 			id: "open-dashboard",
 			name: "Open dashboard",

@@ -104,9 +104,10 @@ export class DashboardView extends ItemView {
 		const header = container.createDiv({ cls: "cinevault-dashboard-header" });
 		const nav = header.createDiv({ cls: "cinevault-dashboard-nav" });
 		// Swaps this tab back to the library (they share one tab).
-		const libraryBtn = nav.createEl("button", { cls: "clickable-icon cinevault-tool-button", attr: { "aria-label": "Library" } });
-		setIcon(libraryBtn, "clapperboard");
-		setTooltip(libraryBtn, "Library");
+		const libraryBtn = nav.createEl("button", { cls: "cinevault-library-button" });
+		setIcon(libraryBtn.createSpan({ cls: "cinevault-button-icon" }), "chevron-left");
+		libraryBtn.appendText("Library");
+		setTooltip(libraryBtn, "Back to your library");
 		libraryBtn.addEventListener("click", () => void this.leaf.setViewState({ type: VIEW_TYPE_LIBRARY, active: true }));
 		renderSegmented(nav, "Dashboard section", TABS, this.tab, (id) => {
 			this.tab = id;

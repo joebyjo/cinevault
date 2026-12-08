@@ -574,7 +574,16 @@ body {
 .cinevault-dashboard-nav {
 	display: flex;
 	align-items: center;
-	gap: var(--cv-space-1);
+	gap: var(--cv-space-2);
+}
+
+/* A normal, filled button so it reads as one; the chevron says it goes back. */
+.cinevault-library-button {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.2em;
+	padding-left: 0.5em;
 }
 
 /* Segmented control: Discover / Stats uses the accent; the range picker stays neutral. */
@@ -1865,6 +1874,7 @@ button.cinevault-trailer-button:hover {
 	opacity: 0.7;
 }
 
+.is-mobile .cinevault-library-button,
 .is-mobile .cinevault-tonight-actions button,
 .is-mobile .cinevault-discover-error button {
 	min-height: var(--cv-tap);

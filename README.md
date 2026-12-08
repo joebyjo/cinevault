@@ -5,10 +5,13 @@ Track the movies and TV shows you've watched, or want to watch, as plain Markdow
 ![Library view](images/library_view_desktop.jpg)
 ![Detail view](images/detail_modal_desktop.jpg)
 ![Adding an entry](images/add_entry_desktop.jpg)
+![Dashboard: Discover](images/dashboard_desktop.jpg)
 
 <p>
   <img src="images/library_view_mobile.jpg" alt="Library view on mobile" width="280">
   <img src="images/detail_view_mobile.jpg" alt="Detail view on mobile" width="280">
+  <img src="images/dashboard_mobile.png" alt="Dashboard Discover tab on mobile" width="280">
+  <img src="images/stats_mobile.png" alt="Dashboard Stats tab on mobile" width="280">
 </p>
 
 ## Features
@@ -30,7 +33,7 @@ Track the movies and TV shows you've watched, or want to watch, as plain Markdow
 1. Install CineVault and enable it.
 2. Create a free account at [themoviedb.org](https://www.themoviedb.org/) and request an API key under **Settings → API**.
 3. Paste the key into **Settings → CineVault** and click **Test connection**.
-4. Run **CineVault: Add movie or TV show** from the command palette, or open the library or dashboard from the ribbon.
+4. Run **CineVault: Add movie or TV show** from the command palette, or open the library from the ribbon.
 
 By default notes go in `Movies & TV/`, split into `Movies` and `TV Shows`. You can change both in settings.
 
