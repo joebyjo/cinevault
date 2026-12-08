@@ -2,7 +2,10 @@ import { ItemView, Menu, setIcon, setTooltip, ViewStateResult, WorkspaceLeaf } f
 import { TmdbClient } from "../api/tmdb-client";
 import type { LibraryRepository } from "../data/library-repository";
 import type { MediaEntry } from "../data/models";
-import { addDays, computeStats, LibraryStats, STATS_RANGES } from "../data/stats";
+import { addDays, computeStats, LibraryStats, localToday, STATS_RANGES } from "../data/stats";
+import type { TmdbService } from "../api/tmdb-service";
+import type { TriviaService } from "../data/trivia";
+import { DiscoverTab, TitleRef } from "./DiscoverTab";
 import type { CineVaultSettings } from "../settings/settings";
 import { VIEW_TYPE_LIBRARY } from "./LibraryView";
 
@@ -16,11 +19,6 @@ const TABS: { id: DashboardTab; label: string }[] = [
 
 function isDashboardTab(value: unknown): value is DashboardTab {
 	return value === "discover" || value === "stats";
-}
-
-function localToday(): string {
-	const d = new Date();
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function formatDate(iso: string, opts: Intl.DateTimeFormatOptions): string {
@@ -39,15 +37,23 @@ function periodLabel(key: string, length: "long" | "short" | "narrow" = "long"):
 export class DashboardView extends ItemView {
 	private tab: DashboardTab = "discover";
 	private unsubscribe: (() => void) | null = null;
+	private readonly discover: DiscoverTab;
 
 	constructor(
 		leaf: WorkspaceLeaf,
 		private readonly repository: LibraryRepository,
+		tmdbService: TmdbService,
+		private readonly trivia: TriviaService,
 		private readonly onOpenDetail: (entryId: string) => void,
+		onAdd: (title?: TitleRef) => void,
 		private readonly getSettings: () => CineVaultSettings,
 		private readonly saveSettings: () => Promise<void>
 	) {
 		super(leaf);
+		this.discover = new DiscoverTab(repository, tmdbService, trivia, onOpenDetail, onAdd, () => {
+			this.app.workspace.requestSaveLayout();
+			this.render();
+		});
 	}
 
 	getViewType(): string {
@@ -63,20 +69,22 @@ export class DashboardView extends ItemView {
 	}
 
 	getState(): Record<string, unknown> {
-		return { tab: this.tab };
+		return { tab: this.tab, under2h: this.discover.under2h };
 	}
 
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
 		await super.setState(state, result);
-		const tab = (state as { tab?: unknown } | null)?.tab;
-		if (isDashboardTab(tab)) {
-			this.tab = tab;
-			this.render();
-		}
+		const { tab, under2h } = (state ?? {}) as { tab?: unknown; under2h?: unknown };
+		if (typeof under2h === "boolean") this.discover.under2h = under2h;
+		if (isDashboardTab(tab)) this.tab = tab;
+		this.render();
 	}
 
 	async onOpen(): Promise<void> {
-		this.unsubscribe = this.repository.onChange(() => this.render());
+		this.unsubscribe = this.repository.onChange(() => {
+			this.trivia.clearCache();
+			this.render();
+		});
 		this.render();
 	}
 
@@ -114,7 +122,7 @@ export class DashboardView extends ItemView {
 			}).addClass("cinevault-stats-range");
 			this.renderStats(container.createDiv({ cls: "cinevault-stats" }));
 		} else {
-			container.createDiv({ cls: "cinevault-hint", text: "Picks and recommendations are coming in the next update." });
+			this.discover.render(container.createDiv({ cls: "cinevault-discover" }));
 		}
 	}
 

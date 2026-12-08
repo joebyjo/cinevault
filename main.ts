@@ -10,6 +10,9 @@ import { LibraryView, VIEW_TYPE_LIBRARY } from "./src/ui/LibraryView";
 import { DetailView, VIEW_TYPE_DETAIL } from "./src/ui/DetailView";
 import { DetailModal } from "./src/ui/DetailModal";
 import { DashboardTab, DashboardView, VIEW_TYPE_DASHBOARD } from "./src/ui/DashboardView";
+import type { TitleRef } from "./src/ui/DiscoverTab";
+import { LibraryTriviaProvider, TriviaService } from "./src/data/trivia";
+import { localToday } from "./src/data/stats";
 import { NotionImporter } from "./src/data/notion-importer";
 import { ConfirmModal } from "./src/ui/ConfirmModal";
 import type { LibraryTab } from "./src/ui/library-filters";
@@ -25,6 +28,7 @@ export default class CineVaultPlugin extends Plugin {
 	vaultStore!: VaultStore;
 	metadataRegistry!: MetadataFieldRegistry;
 	metadataRefresh!: MetadataRefreshService;
+	trivia!: TriviaService;
 
 	async onload(): Promise<void> {
 
@@ -41,6 +45,11 @@ export default class CineVaultPlugin extends Plugin {
 		this.metadataRegistry.registerAll(METADATA_FIELDS);
 		const tmdbProvider = createTmdbMetadataProvider(this.tmdbService, () => Boolean(this.settings.tmdbApiKey));
 		this.metadataRefresh = new MetadataRefreshService(this.repository, this.metadataRegistry, [tmdbProvider]);
+
+		// Trivia sources for the dashboard: add new ones (TMDB, Wikipedia…) to this list.
+		this.trivia = new TriviaService([
+			new LibraryTriviaProvider(() => this.repository.getAll(), () => this.settings.maxRating, localToday),
+		]);
 
 		this.addSettingTab(new CineVaultSettingTab(this.app, this));
 
@@ -70,7 +79,17 @@ export default class CineVaultPlugin extends Plugin {
 
 		this.registerView(
 			VIEW_TYPE_DASHBOARD,
-			(leaf) => new DashboardView(leaf, this.repository, (entryId) => this.openDetail(entryId), () => this.settings, () => this.saveSettings())
+			(leaf) =>
+				new DashboardView(
+					leaf,
+					this.repository,
+					this.tmdbService,
+					this.trivia,
+					(entryId) => this.openDetail(entryId),
+					(title) => this.openAddMediaModal(title),
+					() => this.settings,
+					() => this.saveSettings()
+				)
 		);
 
 		this.registerView(
@@ -159,12 +178,14 @@ export default class CineVaultPlugin extends Plugin {
 		}
 	}
 
-	private openAddMediaModal(): void {
+	private openAddMediaModal(title?: TitleRef): void {
 		if (!this.settings.tmdbApiKey) {
 			new Notice("Set a TMDB API key in CineVault settings first.");
 			return;
 		}
-		new AddMediaModal(this.app, this.tmdbService, this.repository, () => this.settings.maxRating, (entryId) => this.openDetail(entryId)).open();
+		const modal = new AddMediaModal(this.app, this.tmdbService, this.repository, () => this.settings.maxRating, (entryId) => this.openDetail(entryId));
+		if (title) modal.openAt(title);
+		else modal.open();
 	}
 
 	/**

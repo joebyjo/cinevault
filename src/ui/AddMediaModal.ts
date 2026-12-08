@@ -271,7 +271,13 @@ export class AddMediaModal extends Modal {
 
 	// ==== confirm screen =====================================================
 
-	private async selectResult(result: TMDBSearchResult): Promise<void> {
+	/** Opens straight on a title's confirm screen (Back still leads to search). */
+	openAt(title: Pick<TMDBSearchResult, "tmdbId" | "mediaType">): void {
+		this.open();
+		void this.selectResult(title);
+	}
+
+	private async selectResult(result: Pick<TMDBSearchResult, "tmdbId" | "mediaType">): Promise<void> {
 		const existingEntry = this.repository.getByMedia(result.mediaType, result.tmdbId);
 		if (existingEntry) {
 			this.close();
